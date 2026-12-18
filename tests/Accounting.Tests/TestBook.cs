@@ -42,12 +42,21 @@ public sealed class TestBook : IDisposable
     public sealed record PartyRef(string PartyId, string LedgerId);
 
     // --- masters ---
+    private int _companySequence;
+
+    /// <summary>
+    /// Company codes must be unique (ix_company_code). An earlier version
+    /// truncated the name, so "Company A" and "Company B" both became "COMPAN"
+    /// and the second insert was rejected - the index doing exactly its job.
+    /// The sequence number guarantees uniqueness however the test names them.
+    /// </summary>
     public string AddCompany(string name, decimal openingCash = 0m, decimal openingBank = 0m)
     {
+        var stem = new string(name.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
         var company = new Company
         {
             Name = name,
-            Code = name.Replace(" ", "").ToUpperInvariant()[..Math.Min(6, name.Replace(" ", "").Length)],
+            Code = stem[..Math.Min(5, stem.Length)] + (++_companySequence),
             FinancialYearStart = new DateOnly(2026, 4, 1),
             FinancialYearEnd = new DateOnly(2027, 3, 31)
         };

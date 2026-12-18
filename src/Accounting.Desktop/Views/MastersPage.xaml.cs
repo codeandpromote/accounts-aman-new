@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Accounting.Core.Domain;
 using Accounting.Core.Engine;
+using Accounting.Data;
 
 namespace Accounting.Desktop.Views;
 
@@ -129,7 +130,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
         catch (Exception ex) when (ex is AccountingException or InvalidOperationException
                                       or Microsoft.Data.Sqlite.SqliteException)
         {
-            MessageBox.Show(ex.Message, "Company", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(FriendlyErrors.Describe(ex), "Company", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -316,7 +317,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
         catch (Exception ex) when (ex is AccountingException or InvalidOperationException
                                       or Microsoft.Data.Sqlite.SqliteException)
         {
-            MessageBox.Show(ex.Message, "Party", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(FriendlyErrors.Describe(ex), "Party", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -410,7 +411,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
         catch (Exception ex) when (ex is AccountingException or InvalidOperationException
                                       or Microsoft.Data.Sqlite.SqliteException)
         {
-            MessageBox.Show(ex.Message, "Ledger", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(FriendlyErrors.Describe(ex), "Ledger", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -476,7 +477,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
         catch (Exception ex) when (ex is AccountingException or InvalidOperationException
                                       or Microsoft.Data.Sqlite.SqliteException)
         {
-            MessageBox.Show(ex.Message, "Bank account", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(FriendlyErrors.Describe(ex), "Bank account", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

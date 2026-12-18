@@ -22,26 +22,30 @@ screens. Plus the build scripts, the test suite and this documentation.
 | PDF writer output structure — xref offsets, stream lengths, object graph | **Valid**, confirmed by an independent parser |
 | Every XAML `x:Name` and event handler resolves in code-behind | **15 of 15 view pairs clean** |
 | Every XAML file is well-formed | **Pass** |
-| Compilation of Core, Security, Reports, Data, Tests | **Pass** — first CI run on a Windows runner |
-| Compilation of Accounting.Desktop | **52 errors, both causes fixed** — awaiting re-run |
+| Compilation of the whole solution on Windows | **Pass** — CI, all six projects |
+| xUnit suite (the section 26 scenarios in C#) | **19 of 22 pass**; the 3 failures were a test-helper bug, now fixed, awaiting re-run |
 
-**What has NOT been verified, and why:** the C# has never been compiled. This
-project was developed on macOS, the .NET SDK could not be installed (the
-organisation's managed network allowlist blocks the download), and WPF does not
-build on macOS in any case. That means:
+**What has NOT been verified, and why.** The project was written on macOS,
+where the .NET SDK could not be installed (the organisation's network allowlist
+blocks the download) and WPF does not build in any case. GitHub Actions on a
+Windows runner now does the compiling. Outstanding:
 
-- `AccountingSoftware.exe` **does not exist yet**. You build it.
-- The xUnit suite in `tests/Accounting.Tests` **has not been run**. It is a
-  faithful port of the reference suite that *has* been run and passes, but a
-  C# port can carry its own compile errors and typos.
-- Section 26 tests 12 (backup/restore) and 13 (pendrive protection) are
-  infrastructure scenarios needing Windows and a physical drive. They are
-  written up as manual procedures in `docs/09_QA_Test_Plan.md` and are
-  **NOT RUN**.
+- **`AccountingSoftware.exe` has not been produced yet.** CI publishes it as a
+  build artifact once the test suite is fully green.
+- **3 of 22 xUnit tests were failing** on the last run, all from one bug in the
+  test helper (DEF-013), now fixed and awaiting re-run. Every accounting
+  assertion that ran, passed.
+- **Nothing has been run on real hardware.** Section 26 tests 12 (backup and
+  restore) and 13 (pendrive protection), plus USB-removal and clean-machine
+  testing, need Windows and two physical pendrives. Procedures are in
+  `docs/09_QA_Test_Plan.md`; they are **NOT RUN**.
+- **No UI code path has been exercised.** The engine is validated; the code that
+  reads values off a screen and calls it is not.
 
-Expect to fix compile errors on the first build. Section 30 of the specification
-forbids claiming production readiness on untested work, so this is not claimed to
-be production-ready: it is complete, reviewed, and awaiting its first compile.
+Section 30 forbids claiming production readiness on untested work, so that is
+not claimed here. `docs/RELEASE_CHECKLIST.md` lists precisely what still has to
+pass, and `docs/10_Defect_Register.md` records every defect found so far — four
+of them caught by CI, which is why it is wired up.
 
 ---
 

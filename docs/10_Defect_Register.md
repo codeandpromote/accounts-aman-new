@@ -120,27 +120,51 @@ Written for: the client and the reviewer. Required by section 25.
 - **Fix:** `object? sender`.
 - **Status:** Fixed.
 
+### DEF-013 — Test helper generated colliding company codes
+- **Severity:** Blocks the test run (3 of 22 tests)
+- **Found by:** the second CI run, once the Desktop project compiled and the
+  xUnit suite could execute for the first time
+- **Symptom:** `SQLite Error 19: 'UNIQUE constraint failed: company.code'` in
+  `Test10`, `Test10b` and `Test11` — the three tests that create two companies.
+- **Cause:** **a defect in the test helper, not in the product.**
+  `TestBook.AddCompany` derived the code by truncating the name to six
+  characters, so `"Company A"` and `"Company B"` both became `"COMPAN"`. The
+  unique index on `company.code` rejected the second insert, which is exactly
+  what that index exists to do.
+- **Fix:** the helper now appends a sequence number (`COMPA1`, `COMPA2`). The
+  index is unchanged — it was correct.
+- **Status:** Fixed, awaiting the next CI run.
+
+### DEF-014 — Raw SQLite constraint text shown to the operator
+- **Severity:** Medium (usability; section 29 requires clear error messages)
+- **Found by:** reviewing what DEF-013 would have looked like to a real user
+- **Symptom:** entering a duplicate company short code in Masters would show
+  `SQLite Error 19: 'UNIQUE constraint failed: company.code'` — a message that
+  tells an accounts operator nothing about what to do.
+- **Fix:** added `Accounting.Data/FriendlyErrors.cs`, which translates every
+  unique and foreign-key constraint in the schema into a plain instruction
+  ("A company with that short code already exists… choose a different one"), and
+  routed the four master-data save paths through it. Voucher entry already had
+  equivalent handling for duplicate voucher numbers.
+- **Status:** Fixed.
+
 ### Known fragility, not currently breaking
-Six pages use `x:Name="Grid"` on a `DataGrid`, which shadows
-`System.Windows.Controls.Grid`. It compiles today because none of those files
-use `Grid` as a type, but a future edit that does will fail confusingly. Rename
-if you touch those files.
+Resolved: the six `x:Name="Grid"` DataGrids were renamed to `ResultGrid`, and
+`build/check_xaml.py` now fails the build if any `x:Name` shadows a type.
 
 ## Carried into testing — known, not yet addressed
 
-### OPEN-001 — Compilation partly proven
-- **Severity:** Blocks release until the whole solution builds
-- First CI run (19 Dec 2026): **`Accounting.Core`, `Accounting.Security`,
-  `Accounting.Reports`, `Accounting.Data` and `Accounting.Tests` all compiled
-  clean.** `Accounting.Desktop` failed with 52 errors from two root causes,
-  both now fixed (DEF-010, DEF-011) but not yet re-verified.
-- Expect a second, smaller wave: when CS0103 fires the compiler stops checking
-  the rest of that expression, so errors downstream of the missing `Path` and
-  `Directory` calls were never reported.
+### OPEN-001 — CLOSED. The whole solution compiles.
+- Second CI run (19 Dec 2026): all six projects, including
+  `Accounting.Desktop`, built clean on a Windows runner. No second wave of
+  errors appeared behind the CS0103 failures.
 
-### OPEN-002 — xUnit suite never executed
-- **Severity:** Blocks release
-- The reference suite passes; the C# port of it has not been run.
+### OPEN-002 — xUnit suite executed: 19 of 22 passing
+- **Severity:** Blocks release until all 22 pass
+- Second CI run: 19 passed, 3 failed. All three failures were DEF-013, a bug in
+  the test helper rather than the engine. **Every section 26 accounting
+  assertion that ran, passed**, matching the reference implementation.
+- Awaiting confirmation of 22/22 on the next run.
 
 ### OPEN-003 — Section 26 tests 12 and 13 not run
 - **Severity:** Blocks release
