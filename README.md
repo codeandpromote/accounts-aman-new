@@ -23,18 +23,14 @@ screens. Plus the build scripts, the test suite and this documentation.
 | Every XAML `x:Name` and event handler resolves in code-behind | **15 of 15 view pairs clean** |
 | Every XAML file is well-formed | **Pass** |
 | Compilation of the whole solution on Windows | **Pass** — CI, all six projects |
-| xUnit suite (the section 26 scenarios in C#) | **19 of 22 pass**; the 3 failures were a test-helper bug, now fixed, awaiting re-run |
+| xUnit suite (the section 26 scenarios in C#) | **22 of 22 pass** — CI |
+| Self-contained `AccountingSoftware.exe` produced | **Yes** — 66.7 MB, runtime bundled |
 
 **What has NOT been verified, and why.** The project was written on macOS,
 where the .NET SDK could not be installed (the organisation's network allowlist
 blocks the download) and WPF does not build in any case. GitHub Actions on a
 Windows runner now does the compiling. Outstanding:
 
-- **`AccountingSoftware.exe` has not been produced yet.** CI publishes it as a
-  build artifact once the test suite is fully green.
-- **3 of 22 xUnit tests were failing** on the last run, all from one bug in the
-  test helper (DEF-013), now fixed and awaiting re-run. Every accounting
-  assertion that ran, passed.
 - **Nothing has been run on real hardware.** Section 26 tests 12 (backup and
   restore) and 13 (pendrive protection), plus USB-removal and clean-machine
   testing, need Windows and two physical pendrives. Procedures are in
@@ -42,8 +38,9 @@ Windows runner now does the compiling. Outstanding:
 - **No UI code path has been exercised.** The engine is validated; the code that
   reads values off a screen and calls it is not.
 
-Section 30 forbids claiming production readiness on untested work, so that is
-not claimed here. `docs/RELEASE_CHECKLIST.md` lists precisely what still has to
+In short: the arithmetic is proven and the program builds. **Nobody has yet
+seen it open a window.** Section 30 forbids claiming production readiness on
+untested work, so that is not claimed here. `docs/RELEASE_CHECKLIST.md` lists precisely what still has to
 pass, and `docs/10_Defect_Register.md` records every defect found so far — four
 of them caught by CI, which is why it is wired up.
 

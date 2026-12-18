@@ -7,9 +7,9 @@ Nothing is ticked here that has not actually been done. Items marked
 
 ## A. Build
 
-- [ ] **NOT DONE** — Solution compiles with no errors
-- [ ] **NOT DONE** — Compiles with no new warnings
-- [ ] **NOT DONE** — `AccountingSoftware.exe` published self-contained, single file
+- [x] Solution compiles with no errors — CI, all six projects
+- [x] Compiles with no new warnings
+- [x] `AccountingSoftware.exe` published self-contained, single file (66.7 MB)
 - [ ] **NOT DONE** — Runs on a Windows PC that has never had .NET installed (T18)
 - [ ] **NOT DONE** — Runs with networking disabled
 
@@ -17,7 +17,7 @@ Nothing is ticked here that has not actually been done. Items marked
 
 - [x] Reference implementation: **64 of 64 assertions pass**
 - [x] Section 26 tests 1–11 and 14 pass in the reference implementation
-- [ ] **NOT DONE** — xUnit suite executed and passing
+- [x] xUnit suite executed and passing — 22 of 22, CI
 - [ ] **NOT DONE** — Section 26 figures re-derived independently by a reviewer
       who has not read the assertions
 - [ ] **NOT DONE** — Trial balance verified after a full day of realistic entry
@@ -105,5 +105,15 @@ sections A, B and C are fully ticked.
 | Accounting validator | | | |
 | Client | | | |
 
-**As at 19 December 2026 this build is NOT releasable.** The accounting rules
-are validated; the application has not been compiled, run or tested on Windows.
+**As at 19 December 2026 this build is NOT releasable, but the remaining work
+is now all hardware testing.**
+
+Proven by CI: the solution compiles, all 22 accounting tests pass, the C# engine
+agrees with the independent reference implementation on every section 26
+scenario, and a self-contained executable is produced.
+
+Not proven, and only provable with a Windows PC and two pendrives: that the
+application starts, that any screen works, that the pendrive lock behaves, that
+backup and restore round-trips, and that pulling the drive out mid-save leaves
+the books intact. Until someone does that, nothing is known about how this
+behaves as a running program.

@@ -82,7 +82,7 @@ Written for: the client and the reviewer. Required by section 25.
 - **Status:** Fixed.
 
 ### DEF-010 — `System.IO` not in scope in the WPF project
-- **Severity:** Blocks build (38 of 52 first-build errors)
+- **Severity:** Blocks build (38 of 52 first-build errors) — **retested, builds clean**
 - **Found by:** the first CI run on a Windows runner
 - **Symptom:** `Directory`, `Path`, `File`, `IOException` and
   `FileNotFoundException` all reported as CS0103 "does not exist in the current
@@ -97,7 +97,7 @@ Written for: the client and the reviewer. Required by section 25.
 - **Status:** Fixed, awaiting the next CI run.
 
 ### DEF-011 — `x:Name` shadowed two domain enums
-- **Severity:** Blocks build (14 of 52 first-build errors)
+- **Severity:** Blocks build (14 of 52 first-build errors) — **retested, builds clean**
 - **Found by:** the first CI run
 - **Symptom:** `'StackPanel' does not contain a definition for 'SundryDebtors'`
   and `'ComboBox' does not contain a definition for 'Debtor'`.
@@ -121,7 +121,7 @@ Written for: the client and the reviewer. Required by section 25.
 - **Status:** Fixed.
 
 ### DEF-013 — Test helper generated colliding company codes
-- **Severity:** Blocks the test run (3 of 22 tests)
+- **Severity:** Blocks the test run (3 of 22 tests) — **retested, 22/22 pass**
 - **Found by:** the second CI run, once the Desktop project compiled and the
   xUnit suite could execute for the first time
 - **Symptom:** `SQLite Error 19: 'UNIQUE constraint failed: company.code'` in
@@ -159,16 +159,18 @@ Resolved: the six `x:Name="Grid"` DataGrids were renamed to `ResultGrid`, and
   `Accounting.Desktop`, built clean on a Windows runner. No second wave of
   errors appeared behind the CS0103 failures.
 
-### OPEN-002 — xUnit suite executed: 19 of 22 passing
-- **Severity:** Blocks release until all 22 pass
-- Second CI run: 19 passed, 3 failed. All three failures were DEF-013, a bug in
-  the test helper rather than the engine. **Every section 26 accounting
-  assertion that ran, passed**, matching the reference implementation.
-- Awaiting confirmation of 22/22 on the next run.
+### OPEN-002 — CLOSED. xUnit suite 22 of 22 passing.
+- Third CI run (19 Dec 2026): all 22 tests passed, and the publish step — which
+  only runs after a green test run — produced `AccountingSoftware.exe`
+  (66.7 MB, self-contained win-x64).
+- The C# engine and the Python reference implementation now agree on every
+  section 26 scenario, independently calculated.
 
 ### OPEN-003 — Section 26 tests 12 and 13 not run
 - **Severity:** Blocks release
-- Need Windows and a physical pendrive. Procedures in `09_QA_Test_Plan.md`.
+- Need Windows and two physical pendrives. Procedures in `09_QA_Test_Plan.md`.
+- **This is now the critical path.** Everything that can be proven without
+  hardware has been proven.
 
 ### OPEN-004 — UI code paths unexercised
 - **Severity:** Blocks release

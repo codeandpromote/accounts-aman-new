@@ -1,0 +1,43 @@
+version: 2
+
+# Keeps the workflow's actions and the project's NuGet packages current.
+#
+# Added because GitHub warned that actions/checkout@v4 and friends still target
+# Node.js 20, which is deprecated and currently being forced onto Node 24.
+# Pinning a guessed "latest" major version is how a workflow breaks with
+# "Unable to resolve action"; Dependabot opens a pull request with a version
+# that actually exists, and CI proves it before it is merged.
+
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+    groups:
+      # One pull request for all of them rather than five.
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    # The accounting engine depends on these behaving exactly as they do today.
+    # Majors are held back so an upgrade is a deliberate decision with the full
+    # test suite run against it, not a silent merge.
+    ignore:
+      - dependency-name: "SQLitePCLRaw.bundle_e_sqlcipher"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Data.Sqlite.Core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "ClosedXML"
+        update-types: ["version-update:semver-major"]
