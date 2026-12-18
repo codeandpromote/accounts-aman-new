@@ -1,0 +1,231 @@
+name: Build and Test
+
+# Builds AccountingSoftware.exe and runs the accounting test suites.
+#
+# This workflow exists because the project was developed on macOS, where WPF
+# cannot be built. GitHub's windows-latest runners have the .NET SDK, so this
+# is the first environment that actually compiles the code.
+#
+# Expect the first run to fail with compile errors. That is the point: the log
+# gives you the list to work through.
+
+on:
+  push:
+    branches: [main, master, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:        # lets you run it by hand from the Actions tab
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # ---------------------------------------------------------------------
+  # The accounting rules, checked independently of the C#.
+  # Runs on Linux in seconds and needs no SDK, so it fails fast if a
+  # posting rule has been broken.
+  # ---------------------------------------------------------------------
+  accounting-rules:
+    name: Accounting rules (reference implementation)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run the section 26 scenarios
+        working-directory: tests/reference
+        run: python validate_scenarios.py
+
+      - name: Summarise
+        if: always()
+        run: |
+          echo "### Accounting reference suite" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          cd tests/reference
+          python validate_scenarios.py >> $GITHUB_STEP_SUMMARY 2>&1 || true
+
+  # ---------------------------------------------------------------------
+  # Compile, test and publish the Windows application.
+  # ---------------------------------------------------------------------
+  build:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    needs: accounting-rules
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore AccountingSuite.sln
+
+      - name: Build
+        run: dotnet build AccountingSuite.sln --configuration Release --no-restore
+
+      # Section 30: a build whose accounting tests have not passed is not
+      # shippable. The publish step below will not run if this fails.
+      - name: Run the accounting test suite
+        run: >
+          dotnet test tests/Accounting.Tests/Accounting.Tests.csproj
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --logger "console;verbosity=detailed"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
+          retention-days: 30
+
+      - name: Publish self-contained single-file EXE
+        run: >
+          dotnet publish src/Accounting.Desktop/Accounting.Desktop.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none
+          --output publish
+
+      - name: Lay out the pendrive folder structure
+        shell: pwsh
+        run: |
+          $root = "Accounting_USB"
+          $folders = @(
+            "Application","Application\Configuration","Database",
+            "Backups\Automatic","Backups\Manual","Backups\RestorePoints",
+            "Daily_Closing","Reports\Excel","Reports\PDF","Security","Logs"
+          )
+          foreach ($f in $folders) { New-Item -ItemType Directory -Force -Path "$root\$f" | Out-Null }
+
+          Copy-Item "publish\AccountingSoftware.exe" "$root\Application\"
+          Copy-Item "docs\USER_MANUAL.md" "$root\"
+          Copy-Item "docs\ADMINISTRATOR_GUIDE.md" "$root\"
+          Copy-Item "prototype\ui-prototype.html" "$root\"
+
+          @"
+          ACCOUNTING SOFTWARE
+          ===================
+
+           1. Open the Application folder and run AccountingSoftware.exe
+
+           2. The first time it runs it will ask you to create an administrator
+              password and it will register THIS pendrive. The software will then
+              refuse to open from any other drive.
+
+           3. You will be shown a RECOVERY KEY once. Write it down and keep it
+              somewhere other than this pendrive.
+
+              If you lose both the password and the recovery key, the data cannot
+              be recovered by anyone. There is no master password.
+
+           4. Backups are taken automatically every 5 minutes into the Backups
+              folder on this same pendrive. Those backups protect you against a
+              wrong entry or a damaged file. They do NOT protect you if this
+              pendrive is lost, stolen or broken, because they would be lost with
+              it. Use Backup & Restore -> Export to copy a backup elsewhere.
+
+           5. Always close the software from the Exit button before unplugging.
+          "@ | Out-File -FilePath "$root\START HERE.txt" -Encoding utf8
+
+      - name: Report the build
+        shell: pwsh
+        if: always()
+        run: |
+          $exe = "publish\AccountingSoftware.exe"
+          "### Windows build" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          "" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          if (Test-Path $exe) {
+            $mb = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+            "| Item | Value |"            | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "|---|---|"                   | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "| Executable | AccountingSoftware.exe |" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "| Size | $mb MB |"           | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "| Runtime | bundled (self-contained win-x64) |" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "| .NET needed on target PC | No |" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          } else {
+            "The executable was not produced. Check the build log above." | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Upload the pendrive package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Accounting_USB_Pendrive
+          path: Accounting_USB/
+          retention-days: 90
+
+      - name: Upload the bare executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccountingSoftware-exe
+          path: publish/AccountingSoftware.exe
+          retention-days: 90
+
+  # ---------------------------------------------------------------------
+  # Tagging a commit v1.0.0 (etc.) publishes a downloadable release.
+  # ---------------------------------------------------------------------
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Accounting_USB_Pendrive
+          path: Accounting_USB
+
+      - name: Zip the pendrive package
+        run: zip -r Accounting_USB_${{ github.ref_name }}.zip Accounting_USB
+
+      - name: Create the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Accounting_USB_${{ github.ref_name }}.zip
+          generate_release_notes: true
+          body: |
+            ## Accounting USB Software ${{ github.ref_name }}
+
+            Unzip onto a pendrive and run `Application\AccountingSoftware.exe`.
+
+            The .NET runtime is bundled, so the target PC needs nothing installed
+            and no internet connection.
+
+            ### Before handing this to the client, read
+
+            - Losing **both** the password and the recovery key is permanent.
+              There is no master password and no back door.
+            - Device binding stops a casual folder copy. USB serial numbers can be
+              spoofed, so it is not copy-proof.
+            - Backups sit on the same pendrive. They do not survive losing it.
+              Use *Backup & Restore → Export to Another Location* regularly.
+
+            Full detail in `docs/` and `RELEASE_CHECKLIST.md`.

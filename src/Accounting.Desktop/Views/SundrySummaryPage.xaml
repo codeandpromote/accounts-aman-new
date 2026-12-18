@@ -1,0 +1,70 @@
+<UserControl x:Class="Accounting.Desktop.Views.SundrySummaryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock x:Name="TitleText" Style="{StaticResource Heading1}" />
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,10">
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="AS ON" Style="{StaticResource FieldLabel}" />
+                        <DatePicker x:Name="AsOnDate" Width="145" SelectedDateChanged="OnFilterChanged" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="SEARCH" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="SearchBox" Width="230" TextChanged="OnFilterChanged" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="  " Style="{StaticResource FieldLabel}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Excel" Style="{StaticResource SecondaryButton}"
+                                    Margin="0,0,6,0" Click="OnExportExcel" />
+                            <Button Content="PDF" Style="{StaticResource SecondaryButton}"
+                                    Click="OnExportPdf" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,10,0,0" Padding="14,10">
+            <TextBlock x:Name="TotalsText" FontWeight="SemiBold" FontSize="14" />
+        </Border>
+
+        <DataGrid x:Name="Grid" MouseDoubleClick="OnOpenParty">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Party" Binding="{Binding PartyName}" Width="2*" />
+                <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="*" />
+                <DataGridTextColumn Header="Opening" Binding="{Binding OpeningText}" Width="115">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Total Billed" Binding="{Binding BilledText}" Width="125">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Received" Binding="{Binding SettledText}" Width="120">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Discount" Binding="{Binding DiscountText}" Width="110">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Closing" Binding="{Binding ClosingText}" Width="130">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Bills" Binding="{Binding PendingBillCount}" Width="65" />
+                <DataGridTextColumn Header="Oldest" Binding="{Binding OldestText}" Width="80" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

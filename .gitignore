@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+build/output/
+*.user
+*.suo
+.vs/
+
+# Published artefacts
+*.exe
+*.pdb
+
+# NEVER commit live business data or key material.
+# These are produced on the pendrive at runtime, not in the repo.
+Accounting_USB/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sha256
+database.keys
+database.keys.bak
+device.registration
+Logs/
+Reports/Excel/
+Reports/PDF/
+Daily_Closing/
+Backups/
+
+# OS noise
+.DS_Store
+Thumbs.db

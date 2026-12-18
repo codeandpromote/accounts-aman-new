@@ -1,0 +1,166 @@
+<Window x:Class="Accounting.Desktop.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Accounting Software" Height="620" Width="860"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        Background="{StaticResource Paper}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Brand panel -->
+        <Border Grid.Column="0" Background="{StaticResource Navy}">
+            <StackPanel Margin="28,44,28,28">
+                <TextBlock Text="ACCOUNTING" FontSize="22" FontWeight="Bold"
+                           Foreground="White" />
+                <TextBlock Text="Cash, Bank &amp; Party Ledgers" FontSize="13"
+                           Foreground="{StaticResource Accent}" Margin="0,2,0,0" />
+
+                <Border Height="1" Background="#2A4868" Margin="0,22,0,22" />
+
+                <TextBlock Text="Portable · Offline · Encrypted" FontSize="12"
+                           Foreground="#AFC3D8" />
+                <TextBlock x:Name="DriveInfoText" FontSize="11" Foreground="#8FA7C0"
+                           TextWrapping="Wrap" Margin="0,14,0,0" />
+
+                <StackPanel x:Name="DeviceWarningPanel" Visibility="Collapsed" Margin="0,18,0,0">
+                    <TextBlock Text="⚠ Not running from removable media" FontSize="11"
+                               Foreground="#F0C473" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock FontSize="10.5" Foreground="#8FA7C0" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Business data is meant to live on the authorised pendrive. Running from a fixed disk is supported for testing only." />
+                </StackPanel>
+
+                <TextBlock VerticalAlignment="Bottom" FontSize="10.5" Foreground="#6F87A0"
+                           Margin="0,34,0,0" TextWrapping="Wrap"
+                           Text="Version 1.0.0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Form panel -->
+        <Grid Grid.Column="1" Margin="38,38,38,28">
+            <!-- Sign in -->
+            <StackPanel x:Name="LoginPanel" VerticalAlignment="Center">
+                <TextBlock Text="Sign in" Style="{StaticResource Heading1}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,22"
+                           Text="Enter your password to open the books on this pendrive." />
+
+                <TextBlock Text="USER NAME" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="UserNameBox" Text="admin" Margin="0,0,0,14" />
+
+                <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
+                <PasswordBox x:Name="PasswordBox" Margin="0,0,0,8" />
+
+                <Border x:Name="LoginErrorBanner" Style="{StaticResource BannerDanger}"
+                        Visibility="Collapsed" Margin="0,6,0,10">
+                    <TextBlock x:Name="LoginErrorText" TextWrapping="Wrap"
+                               Foreground="{StaticResource Negative}" />
+                </Border>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="SignInButton" Content="Sign In" Width="130"
+                            Style="{StaticResource PrimaryButton}" IsDefault="True"
+                            Click="OnSignIn" />
+                    <Button Content="Use Recovery Key" Margin="10,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnUseRecoveryKey" />
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource Caption}" Margin="0,22,0,0" TextWrapping="Wrap"
+                           Text="If the wrong pendrive is connected, or the data has been copied to another drive, sign-in will be refused." />
+            </StackPanel>
+
+            <!-- First-time setup -->
+            <ScrollViewer x:Name="SetupPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="First-time setup" Style="{StaticResource Heading1}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,18" TextWrapping="Wrap"
+                               Text="This pendrive has not been set up yet. Create the administrator account that will open the books." />
+
+                    <TextBlock Text="ADMINISTRATOR USER NAME" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="SetupUserBox" Text="admin" Margin="0,0,0,12" />
+
+                    <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
+                    <PasswordBox x:Name="SetupPasswordBox" Margin="0,0,0,12" />
+
+                    <TextBlock Text="CONFIRM PASSWORD" Style="{StaticResource FieldLabel}" />
+                    <PasswordBox x:Name="SetupConfirmBox" Margin="0,0,0,14" />
+
+                    <Border Style="{StaticResource BannerWarning}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Warning}"
+                                       Text="Read this before continuing" />
+                            <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11.5"
+                                       Text="Your business data is encrypted on this pendrive. It can be opened with this password, or with the recovery key shown on the next screen. There is no other way in — no master password and no back door. If you lose both, the data cannot be recovered by anyone, including us." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="SetupErrorBanner" Style="{StaticResource BannerDanger}"
+                            Visibility="Collapsed" Margin="0,0,0,12">
+                        <TextBlock x:Name="SetupErrorText" TextWrapping="Wrap"
+                                   Foreground="{StaticResource Negative}" />
+                    </Border>
+
+                    <Button x:Name="CreateButton" Content="Create and Register This Pendrive"
+                            Width="300" HorizontalAlignment="Left"
+                            Style="{StaticResource PrimaryButton}" Click="OnCreateAdmin" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Recovery key display -->
+            <StackPanel x:Name="RecoveryPanel" Visibility="Collapsed" VerticalAlignment="Center">
+                <TextBlock Text="Write this down now" Style="{StaticResource Heading1}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,18" TextWrapping="Wrap"
+                           Text="This recovery key opens the books if the password is ever lost. It is shown once and is not stored anywhere you can read it again." />
+
+                <Border Background="{StaticResource SurfaceAlt}" BorderBrush="{StaticResource BorderStrong}"
+                        BorderThickness="1" CornerRadius="4" Padding="20,18" Margin="0,0,0,16">
+                    <TextBlock x:Name="RecoveryKeyText" FontFamily="Consolas" FontSize="21"
+                               FontWeight="Bold" HorizontalAlignment="Center"
+                               Foreground="{StaticResource Navy}" />
+                </Border>
+
+                <Button Content="Copy to Clipboard" Width="170" HorizontalAlignment="Left"
+                        Style="{StaticResource SecondaryButton}" Click="OnCopyRecoveryKey"
+                        Margin="0,0,0,16" />
+
+                <CheckBox x:Name="RecoveryConfirmCheck" Margin="0,0,0,16">
+                    <TextBlock TextWrapping="Wrap" MaxWidth="400"
+                               Text="I have written this key down and stored it somewhere other than this pendrive." />
+                </CheckBox>
+
+                <Button x:Name="RecoveryDoneButton" Content="Continue" Width="150"
+                        HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}"
+                        Click="OnRecoveryAcknowledged" />
+            </StackPanel>
+
+            <!-- Recovery key entry -->
+            <StackPanel x:Name="RecoveryEntryPanel" Visibility="Collapsed" VerticalAlignment="Center">
+                <TextBlock Text="Open with recovery key" Style="{StaticResource Heading1}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,18" TextWrapping="Wrap"
+                           Text="Enter the 25-character recovery key issued when this pendrive was set up. You will be asked to set a new password afterwards." />
+
+                <TextBlock Text="RECOVERY KEY" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="RecoveryEntryBox" FontFamily="Consolas" FontSize="16"
+                         CharacterCasing="Upper" Margin="0,0,0,14" />
+
+                <TextBlock Text="NEW PASSWORD" Style="{StaticResource FieldLabel}" />
+                <PasswordBox x:Name="RecoveryNewPasswordBox" Margin="0,0,0,14" />
+
+                <Border x:Name="RecoveryErrorBanner" Style="{StaticResource BannerDanger}"
+                        Visibility="Collapsed" Margin="0,0,0,12">
+                    <TextBlock x:Name="RecoveryErrorText" TextWrapping="Wrap"
+                               Foreground="{StaticResource Negative}" />
+                </Border>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Unlock" Width="130" Style="{StaticResource PrimaryButton}"
+                            Click="OnUnlockWithRecoveryKey" />
+                    <Button Content="Back" Width="100" Margin="10,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnBackToLogin" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

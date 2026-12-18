@@ -1,0 +1,68 @@
+<UserControl x:Class="Accounting.Desktop.Views.DayEndPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Day-End Closing" Style="{StaticResource Heading1}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10"
+                       Text="Closing a day writes a dated folder with a database snapshot and that day's reports. It does not post anything: opening balances are always derived from the ledger, so a day can be reopened and corrected without losing or duplicating a transaction." />
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,10">
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="DATE TO CLOSE" Style="{StaticResource FieldLabel}" />
+                        <DatePicker x:Name="CloseDate" Width="150" SelectedDateChanged="OnDateChanged" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="  " Style="{StaticResource FieldLabel}" />
+                        <Button x:Name="CloseButton" Content="Close This Day" Width="170"
+                                Style="{StaticResource PrimaryButton}" Click="OnCloseDay" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="  " Style="{StaticResource FieldLabel}" />
+                        <Button x:Name="ReopenButton" Content="Reopen Day" Width="140"
+                                Style="{StaticResource DangerButton}" Click="OnReopenDay" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="  " Style="{StaticResource FieldLabel}" />
+                        <Button Content="Open Archive Folder" Style="{StaticResource SecondaryButton}"
+                                Click="OnOpenFolder" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="PreviewCard" Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Preview of the day being closed" Style="{StaticResource Heading2}" />
+                    <DataGrid x:Name="PreviewGrid" MaxHeight="190">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="*" />
+                            <DataGridTextColumn Header="Opening Cash" Binding="{Binding OpeningText}" Width="130" />
+                            <DataGridTextColumn Header="Receipts" Binding="{Binding ReceiptsText}" Width="120" />
+                            <DataGridTextColumn Header="Payments" Binding="{Binding PaymentsText}" Width="120" />
+                            <DataGridTextColumn Header="Closing Cash" Binding="{Binding ClosingText}" Width="130" />
+                            <DataGridTextColumn Header="Closing Bank" Binding="{Binding BankText}" Width="130" />
+                            <DataGridTextColumn Header="Trial Balance" Binding="{Binding TrialText}" Width="150" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock Text="Previously closed days" Style="{StaticResource Heading2}" />
+        </Border>
+
+        <DataGrid x:Name="HistoryGrid">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="120" />
+                <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="*" />
+                <DataGridTextColumn Header="Closed By" Binding="{Binding ClosedBy}" Width="130" />
+                <DataGridTextColumn Header="Closed At" Binding="{Binding ClosedAtText}" Width="160" />
+                <DataGridTextColumn Header="Closing Cash" Binding="{Binding CashText}" Width="140" />
+                <DataGridTextColumn Header="Closing Bank" Binding="{Binding BankText}" Width="140" />
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="160" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

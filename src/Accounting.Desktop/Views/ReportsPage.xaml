@@ -1,0 +1,66 @@
+<UserControl x:Class="Accounting.Desktop.Views.ReportsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Reports" Style="{StaticResource Heading1}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10"
+                       Text="Every report can be saved as Excel or PDF, or printed. Files are written to the Reports folder on the pendrive." />
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,10">
+                <WrapPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="FROM" Style="{StaticResource FieldLabel}" />
+                        <DatePicker x:Name="FromDate" Width="140" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="TO" Style="{StaticResource FieldLabel}" />
+                        <DatePicker x:Name="ToDate" Width="140" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="PARTY (where applicable)" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="PartyBox" Width="240" IsEditable="True"
+                                  DisplayMemberPath="Name" SelectedValuePath="Id" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="  " Style="{StaticResource FieldLabel}" />
+                        <Button Content="Export All (one workbook)" Style="{StaticResource PrimaryButton}"
+                                Click="OnExportAll" />
+                    </StackPanel>
+                </WrapPanel>
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="ReportList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Width="330" Margin="0,0,12,12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5"
+                                           Foreground="{StaticResource Navy}" />
+                                <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}"
+                                           TextWrapping="Wrap" Margin="0,4,0,10" Height="48" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="View" Width="72" Tag="{Binding Key}"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Margin="0,0,6,0" Click="OnView" />
+                                    <Button Content="Excel" Width="72" Tag="{Binding Key}"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Margin="0,0,6,0" Click="OnExcel" />
+                                    <Button Content="PDF" Width="72" Tag="{Binding Key}"
+                                            Style="{StaticResource SecondaryButton}" Click="OnPdf" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

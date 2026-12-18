@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accounting USB Software — UI Design Prototype</title>
+<style>
+/* ===========================================================================
+   The design system from src/Accounting.Desktop/Styles/Theme.xaml, reproduced
+   so the client can approve the look before the Windows build is installed
+   (section 22.5). Self-contained: no fonts or scripts are fetched.
+   =========================================================================== */
+:root{
+  --navy:#0F2742; --navy-dark:#091A2D; --navy-light:#1B3B5F; --accent:#C8921A;
+  --paper:#F6F7F9; --surface:#fff; --surface-alt:#F0F3F6;
+  --border:#D5DCE4; --border-strong:#A9B6C4;
+  --text:#13202E; --muted:#5A6978;
+  --pos:#0F7A4A; --pos-soft:#E7F4ED; --neg:#B3261E; --neg-soft:#FBEAE9;
+  --warn:#9A6400; --warn-soft:#FDF4E3;
+  --ui:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --num:"Consolas","SF Mono",Menlo,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--ui);font-size:13px;color:var(--text);background:var(--paper);
+     height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+
+/* Navigation rail */
+.rail{width:208px;background:var(--navy);display:flex;flex-direction:column;flex-shrink:0}
+.rail-head{padding:18px 16px 14px}
+.rail-head h1{font-size:15px;font-weight:700;color:#fff;letter-spacing:.3px}
+.rail-head p{font-size:11px;color:var(--accent);margin-top:3px}
+.rail-nav{flex:1;overflow-y:auto;padding:4px 0 10px}
+.rail-group{font-size:9.5px;color:#5E7B96;letter-spacing:.8px;margin:14px 0 4px 16px}
+.nav{display:block;width:100%;text-align:left;padding:9px 16px;background:none;border:0;
+     border-left:3px solid transparent;color:#C3D2E2;font:inherit;font-size:12.5px;cursor:pointer}
+.nav:hover{background:#17344F;color:#fff}
+.nav.on{background:#1B3B5F;border-left-color:var(--accent);color:#fff;font-weight:600}
+.rail-foot{background:var(--navy-dark);padding:10px 14px;font-size:10px;color:#8FA7C0;line-height:1.5}
+
+/* Shell */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);
+        padding:10px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.topbar .grow{flex:1}
+.content{flex:1;overflow-y:auto;padding:14px 18px}
+.fkeys{background:var(--surface-alt);border-top:1px solid var(--border);
+       padding:7px 14px;display:flex;flex-wrap:wrap;gap:5px;flex-shrink:0}
+.fkey{background:var(--navy-light);color:#fff;border:1px solid var(--navy-dark);
+      border-radius:3px;padding:5px 10px;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.fkey:hover{opacity:.88}
+
+/* Typography */
+h2.ttl{font-size:19px;font-weight:600;color:var(--navy)}
+.sub{font-size:11px;color:var(--muted);margin-bottom:12px}
+h3{font-size:14px;font-weight:600;color:var(--navy);margin-bottom:6px}
+label{display:block;font-size:11px;font-weight:600;color:var(--muted);
+      letter-spacing:.3px;margin-bottom:3px}
+.num{font-family:var(--num);text-align:right}
+
+/* Surfaces */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:4px;
+      padding:14px;margin-bottom:10px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:4px;
+      padding:14px 12px;min-width:168px;flex:1}
+.stat .k{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.4px}
+.stat .v{font-family:var(--num);font-size:16px;font-weight:700;margin-top:5px}
+.stat.big{border-width:1.5px;border-color:var(--navy)}
+.stat.big .v{font-size:19px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.nav-c{color:var(--navy)}.warn{color:var(--warn)}
+
+/* Controls */
+input,select{font:inherit;font-size:12.5px;padding:6px 7px;border:1px solid var(--border);
+             border-radius:3px;background:#fff;color:var(--text);min-height:30px}
+input:focus,select:focus{outline:none;border:2px solid var(--navy);padding:5px 6px}
+input.amt{font-family:var(--num);text-align:right;font-size:14px;min-height:34px}
+.btn{font:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:3px;
+     cursor:pointer;border:1px solid var(--border-strong);background:#fff;color:var(--text);min-height:32px}
+.btn:hover{opacity:.88}
+.btn.pri{background:var(--navy);border-color:var(--navy-dark);color:#fff}
+.btn.ok{background:var(--pos);border-color:var(--pos);color:#fff}
+.btn.danger{background:var(--neg);border-color:var(--neg);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.f{display:flex;flex-direction:column}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--surface-alt);color:var(--navy);font-size:11px;font-weight:600;
+   text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);
+   border-right:1px solid var(--border);white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid #E8ECF1;vertical-align:middle}
+tbody tr:nth-child(even){background:#FAFBFC}
+tbody tr:hover{background:#DCE8F5}
+td.n{font-family:var(--num);text-align:right}
+tr.total{background:var(--surface-alt);font-weight:700}
+tr.total td{border-top:1px solid var(--border-strong);border-bottom:2px solid var(--border-strong)}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:3px}
+
+/* Banners */
+.banner{border-radius:3px;padding:12px;margin-bottom:10px;font-size:11.5px;line-height:1.55}
+.banner.warn-b{background:var(--warn-soft);border:1px solid #E3C27A;color:#6B4700}
+.banner.danger-b{background:var(--neg-soft);border:1px solid #E2A5A1;color:#8A1D17}
+.banner b{display:block;margin-bottom:4px}
+
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:600}
+.pill.part{background:var(--warn-soft);color:var(--warn)}
+.pill.unpaid{background:var(--neg-soft);color:var(--neg)}
+.pill.paid{background:var(--pos-soft);color:var(--pos)}
+
+.page{display:none}.page.on{display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart{display:flex;align-items:flex-end;gap:14px;height:170px;padding-top:10px;
+       border-bottom:1px solid var(--border)}
+.day{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;
+     justify-content:flex-end}
+.bars{display:flex;gap:3px;align-items:flex-end;height:100%}
+.bar{width:14px;border-radius:2px 2px 0 0}
+.bar.i{background:var(--pos)}.bar.o{background:var(--neg)}
+.daylabel{font-size:9.5px;color:var(--muted)}
+.legend{display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--muted);align-items:center}
+.sw{width:11px;height:11px;border-radius:2px;display:inline-block;margin-right:5px}
+
+.note{background:#EDF3FA;border:1px solid #BBD0E6;border-radius:3px;padding:10px 12px;
+      font-size:11px;color:#1B4F8A;margin-bottom:10px;line-height:1.55}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <nav class="rail">
+    <div class="rail-head">
+      <h1>ACCOUNTING</h1>
+      <p>Cash, Bank &amp; Party Ledgers</p>
+    </div>
+    <div class="rail-nav">
+      <button class="nav on" data-p="dash">Dashboard</button>
+      <button class="nav" data-p="voucher">Voucher Entry</button>
+      <button class="nav" data-p="daybook">Day Book</button>
+      <button class="nav" data-p="cashbook">Cash Book</button>
+      <button class="nav" data-p="rokad">Daily Rokad</button>
+      <div class="rail-group">RECEIVABLES</div>
+      <button class="nav" data-p="party">Party Ledger</button>
+      <button class="nav" data-p="outstanding">Outstanding Bills</button>
+      <button class="nav" data-p="debtors">Sundry Debtors</button>
+      <div class="rail-group">SYSTEM</div>
+      <button class="nav" data-p="reports">Reports</button>
+      <button class="nav" data-p="backup">Backup &amp; Restore</button>
+    </div>
+    <div class="rail-foot">
+      Backup: last 14:42:10, next 14:47<br>
+      admin (Administrator)
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <span style="font-size:11px;color:var(--muted)">Company:</span>
+      <select style="width:280px">
+        <option>Tricon Polyfabs Pvt. Ltd.</option>
+        <option>Sarvah Polyfab Pvt. Ltd.</option>
+        <option>All Companies (Group View)</option>
+      </select>
+      <span style="font-size:11px;color:var(--muted);margin-left:8px">Friday, 19 December 2026</span>
+      <span class="grow"></span>
+      <button class="btn">Backup Now</button>
+      <button class="btn">Lock</button>
+      <button class="btn">Exit</button>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="page on" id="dash">
+        <h2 class="ttl">Dashboard</h2>
+        <p class="sub">Tricon Polyfabs Pvt. Ltd. · as on 19 December 2026</p>
+
+        <div class="stats">
+          <div class="stat"><div class="k">TOTAL CASH IN HAND</div><div class="v pos">₹ 3,65,420.00</div></div>
+          <div class="stat"><div class="k">TOTAL BANK BALANCE</div><div class="v pos">₹ 24,18,750.00</div></div>
+          <div class="stat big"><div class="k">TOTAL LIQUIDITY</div><div class="v nav-c">₹ 27,84,170.00</div></div>
+          <div class="stat"><div class="k">TODAY'S CASH INFLOW</div><div class="v pos">₹ 4,15,000.00</div></div>
+          <div class="stat"><div class="k">TODAY'S CASH OUTFLOW</div><div class="v neg">₹ 1,78,300.00</div></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">TODAY'S SALES</div><div class="v nav-c">₹ 8,40,000.00</div></div>
+          <div class="stat"><div class="k">TODAY'S MONEY RECEIVED</div><div class="v pos">₹ 3,75,000.00</div></div>
+          <div class="stat"><div class="k">TOTAL SUNDRY DEBTORS</div><div class="v nav-c">₹ 42,67,500.00</div></div>
+          <div class="stat"><div class="k">TOTAL SUNDRY CREDITORS</div><div class="v neg">₹ 18,20,000.00</div></div>
+          <div class="stat"><div class="k">TOTAL DISCOUNT ALLOWED</div><div class="v warn">₹ 64,250.00</div></div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Actions</h3>
+          <div class="row">
+            <button class="btn pri">Add Sales</button>
+            <button class="btn ok">Receive Money</button>
+            <button class="btn danger">Make Payment</button>
+            <button class="btn">Purchase</button>
+            <button class="btn">Cash / Bank Transfer</button>
+            <button class="btn">Journal</button>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="card">
+            <h3>Last 7 Days — Cash In vs Cash Out</h3>
+            <div class="chart">
+              <div class="day"><div class="bars"><div class="bar i" style="height:42%"></div><div class="bar o" style="height:28%"></div></div><div class="daylabel">13/12</div></div>
+              <div class="day"><div class="bars"><div class="bar i" style="height:65%"></div><div class="bar o" style="height:40%"></div></div><div class="daylabel">14/12</div></div>
+              <div class="day"><div class="bars"><div class="bar i" style="height:30%"></div><div class="bar o" style="height:55%"></div></div><div class="daylabel">15/12</div></div>
+              <div class="day"><div class="bars"><div class="bar i" style="height:78%"></div><div class="bar o" style="height:33%"></div></div><div class="daylabel">16/12</div></div>
+              <div class="day"><div class="bars"><div class="bar i" style="height:55%"></div><div class="bar o" style="height:48%"></div></div><div class="daylabel">17/12</div></div>
+              <div class="day"><div class="bars"><div class="bar i" style="height:88%"></div><div class="bar o" style="height:36%"></div></div><div class="daylabel">18/12</div></div>
+              <div class="day"><div class="bars"><div class="bar i" style="height:62%"></div><div class="bar o" style="height:27%"></div></div><div class="daylabel">19/12</div></div>
+            </div>
+            <div class="legend">
+              <span><i class="sw" style="background:var(--pos)"></i>Inflow</span>
+              <span><i class="sw" style="background:var(--neg)"></i>Outflow</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Company-Wise Outstanding</h3>
+            <table>
+              <thead><tr><th>Company</th><th>Debtors</th><th>Creditors</th><th>Liquidity</th></tr></thead>
+              <tbody>
+                <tr><td>Tricon Polyfabs Pvt. Ltd.</td><td class="n">42,67,500.00</td><td class="n">18,20,000.00</td><td class="n">27,84,170.00</td></tr>
+                <tr><td>Sarvah Polyfab Pvt. Ltd.</td><td class="n">28,15,300.00</td><td class="n">9,40,000.00</td><td class="n">14,62,900.00</td></tr>
+                <tr class="total"><td>Group Total</td><td class="n">70,82,800.00</td><td class="n">27,60,000.00</td><td class="n">42,47,070.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Recent Transactions</h3>
+          <div class="scroll">
+          <table>
+            <thead><tr><th>Date</th><th>Vch No</th><th>Type</th><th>Party</th><th>Mode</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>19-12-2026</td><td>RCP/042</td><td>Receipt</td><td>Bengal Agro Packaging</td><td>HDFC Bank</td><td class="n">2,50,000.00</td></tr>
+              <tr><td>19-12-2026</td><td>SAL/118</td><td>Sales</td><td>Eastern Cement Sacks Co.</td><td>Credit</td><td class="n">8,40,000.00</td></tr>
+              <tr><td>19-12-2026</td><td>PMT/073</td><td>Payment</td><td>Howrah Transport &amp; Logistics</td><td>Cash in Hand</td><td class="n">14,500.00</td></tr>
+              <tr><td>19-12-2026</td><td>CNT/009</td><td>Contra</td><td>—</td><td>Bank → Cash</td><td class="n">1,00,000.00</td></tr>
+              <tr><td>18-12-2026</td><td>RCP/041</td><td>Receipt</td><td>Kalyani Woven Mills</td><td>Cash in Hand</td><td class="n">1,25,000.00</td></tr>
+              <tr><td>18-12-2026</td><td>PUR/031</td><td>Purchase</td><td>Reliance Granules Depot</td><td>Credit</td><td class="n">6,80,000.00</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p class="sub" style="margin:6px 0 0">Double-click a row to open the voucher.</p>
+        </div>
+      </section>
+
+      <!-- VOUCHER ENTRY -->
+      <section class="page" id="voucher">
+        <div class="card" style="padding:10px">
+          <div class="row" style="align-items:center">
+            <label style="margin:0 8px 0 2px">Voucher Type</label>
+            <label style="font-weight:400;display:inline"><input type="radio" name="vt" checked> F6 Receipt</label>
+            <label style="font-weight:400;display:inline"><input type="radio" name="vt"> F5 Payment</label>
+            <label style="font-weight:400;display:inline"><input type="radio" name="vt"> F8 Sales</label>
+            <label style="font-weight:400;display:inline"><input type="radio" name="vt"> F9 Purchase</label>
+            <label style="font-weight:400;display:inline"><input type="radio" name="vt"> F4 Contra</label>
+            <label style="font-weight:400;display:inline"><input type="radio" name="vt"> F7 Journal</label>
+          </div>
+        </div>
+
+        <h2 class="ttl">Money Received</h2>
+        <p class="sub">Record money coming in from a customer and clear their bills.</p>
+
+        <div class="card">
+          <div class="row">
+            <div class="f" style="flex:1"><label>COMPANY</label>
+              <select><option>Tricon Polyfabs Pvt. Ltd.</option></select></div>
+            <div class="f" style="flex:1"><label>DATE</label><input type="date" value="2026-12-19"></div>
+            <div class="f" style="flex:1"><label>VOUCHER NO</label><input value="RCP/043"></div>
+            <div class="f" style="flex:1"><label>REFERENCE</label><input placeholder="Cheque / UTR no."></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="f" style="flex:2"><label>RECEIVED FROM (CUSTOMER)</label>
+              <select><option>Bengal Agro Packaging</option></select>
+              <p class="sub" style="margin:4px 0 0">Current balance: 7,85,000.00 Dr</p></div>
+            <div class="f" style="flex:1"><label>RECEIVED INTO (CASH / BANK)</label>
+              <select><option>HDFC Bank – Current A/c</option><option>Cash in Hand</option></select></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="f" style="flex:1"><label>AMOUNT RECEIVED</label>
+              <input class="amt" value="4,00,000.00"></div>
+            <div class="f" style="flex:1"><label>DISCOUNT ALLOWED</label>
+              <input class="amt" value="5,000.00"></div>
+            <div class="f" style="flex:2"><label>NARRATION</label>
+              <input value="NEFT against October and November invoices">
+              <p class="sub" style="margin:5px 0 0">Rupees Four Lakh Only</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <div>
+              <h3 style="margin:0">Settle Against Outstanding Sales Bills</h3>
+              <p class="sub" style="margin:0">Tick the bills this money clears and enter how much to apply to each. Anything left over is kept as an advance.</p>
+            </div>
+            <div class="row">
+              <button class="btn">Auto-Allocate (Oldest First)</button>
+              <button class="btn">Clear</button>
+            </div>
+          </div>
+
+          <table>
+            <thead><tr>
+              <th style="width:34px"></th><th>Bill Date</th><th>Bill No</th>
+              <th style="text-align:right">Bill Amount</th><th style="text-align:right">Already Received</th>
+              <th style="text-align:right">Outstanding</th><th>Days</th>
+              <th style="text-align:right">Amount to Apply</th><th style="text-align:right">Discount</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+              <tr><td><input type="checkbox" checked></td><td>12-10-2026</td><td>INV-00841</td>
+                  <td class="n">2,00,000.00</td><td class="n">—</td><td class="n">2,00,000.00</td><td>68</td>
+                  <td class="n">2,00,000.00</td><td class="n">—</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+              <tr><td><input type="checkbox" checked></td><td>03-11-2026</td><td>INV-00897</td>
+                  <td class="n">3,00,000.00</td><td class="n">1,00,000.00</td><td class="n">2,00,000.00</td><td>46</td>
+                  <td class="n">1,95,000.00</td><td class="n">5,000.00</td><td><span class="pill part">Partly Paid</span></td></tr>
+              <tr><td><input type="checkbox"></td><td>28-11-2026</td><td>INV-00945</td>
+                  <td class="n">1,50,000.00</td><td class="n">—</td><td class="n">1,50,000.00</td><td>21</td>
+                  <td class="n">—</td><td class="n">—</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+              <tr><td><input type="checkbox"></td><td>09-12-2026</td><td>INV-01002</td>
+                  <td class="n">2,35,000.00</td><td class="n">—</td><td class="n">2,35,000.00</td><td>10</td>
+                  <td class="n">—</td><td class="n">—</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+            </tbody>
+          </table>
+
+          <div style="background:var(--surface-alt);border-radius:3px;padding:12px;margin-top:10px;
+                      display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+            <div><label>VOUCHER AMOUNT</label><div class="num" style="font-weight:700;text-align:left">4,00,000.00</div></div>
+            <div><label>ALLOCATED</label><div class="num" style="font-weight:700;text-align:left">3,95,000.00</div></div>
+            <div><label>DISCOUNT APPLIED</label><div class="num warn" style="font-weight:700;text-align:left">5,000.00</div></div>
+            <div><label>UNALLOCATED (ADVANCE)</label><div class="num warn" style="font-weight:700;text-align:left">5,000.00</div></div>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-top:4px">
+          <p class="sub" style="margin:0;max-width:620px">5,000.00 will be held as an advance against this party.</p>
+          <div class="row">
+            <button class="btn">Clear</button>
+            <button class="btn pri" style="width:190px">Save Voucher&nbsp; (Ctrl+S)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CASH BOOK -->
+      <section class="page" id="cashbook">
+        <h2 class="ttl">Cash Book</h2>
+        <p class="sub">Tricon Polyfabs Pvt. Ltd. · 01-12-2026 to 19-12-2026 · 6 entries</p>
+
+        <div class="card" style="padding:12px 10px">
+          <div class="row">
+            <div class="f"><label>FROM</label><input type="date" value="2026-12-01"></div>
+            <div class="f"><label>TO</label><input type="date" value="2026-12-19"></div>
+            <div class="f"><label>SEARCH</label><input placeholder="party, voucher, narration"></div>
+            <button class="btn">This Month</button><button class="btn">Today</button>
+            <button class="btn">Excel</button><button class="btn">PDF</button>
+          </div>
+        </div>
+
+        <div class="scroll" style="max-height:none">
+        <table>
+          <thead><tr><th>Date</th><th>Vch No</th><th>Type</th><th>Particulars</th><th>Party</th>
+            <th style="text-align:right">Receipt</th><th style="text-align:right">Payment</th>
+            <th style="text-align:right">Balance</th><th>Narration</th></tr></thead>
+          <tbody>
+            <tr><td></td><td></td><td></td><td><i>Opening Balance b/f</i></td><td></td>
+                <td class="n"></td><td class="n"></td><td class="n">2,48,220.00</td><td></td></tr>
+            <tr><td>15-12-2026</td><td>RCP/038</td><td>Receipt</td><td>Kalyani Woven Mills</td><td>Kalyani Woven Mills</td>
+                <td class="n">1,25,000.00</td><td class="n">—</td><td class="n">3,73,220.00</td><td>Cash received against INV-00812</td></tr>
+            <tr><td>16-12-2026</td><td>PMT/069</td><td>Payment</td><td>General Expenses</td><td>—</td>
+                <td class="n">—</td><td class="n">18,400.00</td><td class="n">3,54,820.00</td><td>Diesel and generator maintenance</td></tr>
+            <tr><td>17-12-2026</td><td>CNT/008</td><td>Contra</td><td>HDFC Bank – Current A/c</td><td>—</td>
+                <td class="n">1,00,000.00</td><td class="n">—</td><td class="n">4,54,820.00</td><td>Withdrawal for factory petty cash</td></tr>
+            <tr><td>18-12-2026</td><td>PMT/071</td><td>Payment</td><td>Howrah Transport &amp; Logistics</td><td>Howrah Transport</td>
+                <td class="n">—</td><td class="n">74,900.00</td><td class="n">3,79,920.00</td><td>Freight settlement</td></tr>
+            <tr><td>19-12-2026</td><td>RCP/042</td><td>Receipt</td><td>Bengal Agro Packaging</td><td>Bengal Agro Packaging</td>
+                <td class="n">2,50,000.00</td><td class="n">—</td><td class="n">6,29,920.00</td><td>Part payment</td></tr>
+            <tr><td>19-12-2026</td><td>PMT/073</td><td>Payment</td><td>Howrah Transport &amp; Logistics</td><td>Howrah Transport</td>
+                <td class="n">—</td><td class="n">14,500.00</td><td class="n">6,15,420.00</td><td>Memari factory freight</td></tr>
+            <tr class="total"><td></td><td></td><td></td><td>Total</td><td></td>
+                <td class="n">4,75,000.00</td><td class="n">1,07,800.00</td><td class="n">6,15,420.00</td><td></td></tr>
+          </tbody>
+        </table>
+        </div>
+
+        <div class="card" style="margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+          <div><label>OPENING BALANCE</label><div class="num" style="font-size:15px;font-weight:700;text-align:left">2,48,220.00</div></div>
+          <div><label>TOTAL RECEIPTS</label><div class="num pos" style="font-size:15px;font-weight:700;text-align:left">4,75,000.00</div></div>
+          <div><label>TOTAL PAYMENTS</label><div class="num neg" style="font-size:15px;font-weight:700;text-align:left">1,07,800.00</div></div>
+          <div><label>CLOSING BALANCE</label><div class="num nav-c" style="font-size:17px;font-weight:700;text-align:left">6,15,420.00</div></div>
+        </div>
+      </section>
+
+      <!-- ROKAD -->
+      <section class="page" id="rokad">
+        <h2 class="ttl">Daily Rokad — Jama / Naam</h2>
+        <p class="sub">Tricon Polyfabs Pvt. Ltd. · Friday, 19 December 2026</p>
+
+        <div class="card" style="padding:12px 10px">
+          <div class="row">
+            <button class="btn">◀</button><input type="date" value="2026-12-19"><button class="btn">▶</button>
+            <button class="btn">Today</button><button class="btn">Excel</button><button class="btn">PDF</button>
+          </div>
+        </div>
+
+        <div class="two">
+          <div style="border:1px solid var(--border);border-radius:3px;overflow:hidden">
+            <div style="background:var(--pos-soft);padding:8px 12px;font-weight:700;color:var(--pos)">JAMA · RECEIPTS</div>
+            <table>
+              <thead><tr><th>Particulars</th><th>Vch</th><th style="text-align:right">Amount</th></tr></thead>
+              <tbody>
+                <tr><td><i>Opening Balance b/f</i></td><td></td><td class="n">3,79,920.00</td></tr>
+                <tr><td>Bengal Agro Packaging</td><td>RCP/042</td><td class="n">2,50,000.00</td></tr>
+                <tr><td>HDFC Bank – Current A/c</td><td>CNT/009</td><td class="n">1,00,000.00</td></tr>
+                <tr><td>Counter cash sale</td><td>SAL/119</td><td class="n">65,000.00</td></tr>
+                <tr class="total"><td>Total JAMA</td><td></td><td class="n">7,94,920.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:3px;overflow:hidden">
+            <div style="background:var(--neg-soft);padding:8px 12px;font-weight:700;color:var(--neg)">NAAM · PAYMENTS</div>
+            <table>
+              <thead><tr><th>Particulars</th><th>Vch</th><th style="text-align:right">Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Howrah Transport &amp; Logistics</td><td>PMT/073</td><td class="n">14,500.00</td></tr>
+                <tr><td>General Expenses — staff advance</td><td>PMT/074</td><td class="n">1,20,000.00</td></tr>
+                <tr><td>General Expenses — office</td><td>PMT/075</td><td class="n">43,800.00</td></tr>
+                <tr><td><i>Closing Balance c/f</i></td><td></td><td class="n">6,16,620.00</td></tr>
+                <tr class="total"><td>Total NAAM</td><td></td><td class="n">7,94,920.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+          <div><label>OPENING (B/F)</label><div class="num" style="font-size:15px;font-weight:700;text-align:left">3,79,920.00</div></div>
+          <div><label>TOTAL JAMA</label><div class="num pos" style="font-size:15px;font-weight:700;text-align:left">4,15,000.00</div></div>
+          <div><label>TOTAL NAAM</label><div class="num neg" style="font-size:15px;font-weight:700;text-align:left">1,78,300.00</div></div>
+          <div><label>CLOSING (C/F)</label><div class="num nav-c" style="font-size:17px;font-weight:700;text-align:left">6,16,620.00</div></div>
+        </div>
+        <p class="note" style="margin-top:10px">Both sides foot to the same figure — the traditional proof that the day's cash is accounted for. Bank transactions never appear here.</p>
+      </section>
+
+      <!-- OUTSTANDING -->
+      <section class="page" id="outstanding">
+        <h2 class="ttl">Outstanding Bills — Receivable</h2>
+        <p class="sub">Tricon Polyfabs Pvt. Ltd. · as on 19-12-2026 · 7 bills</p>
+
+        <div class="card" style="padding:12px 10px">
+          <div class="row">
+            <div class="f"><label>AS ON</label><input type="date" value="2026-12-19"></div>
+            <div class="f"><label>PARTY</label><select><option>All Parties</option></select></div>
+            <div class="f"><label>SHOW</label><select><option>Receivable (Sales)</option><option>Payable (Purchase)</option></select></div>
+            <div class="f"><label>AGEING</label><select><option>All</option><option>Over 30 days</option><option>Over 60 days</option><option>Over 90 days</option></select></div>
+            <button class="btn">Excel</button><button class="btn">PDF</button>
+          </div>
+        </div>
+
+        <div class="scroll" style="max-height:none">
+        <table>
+          <thead><tr><th>Party</th><th>Bill Date</th><th>Bill No</th>
+            <th style="text-align:right">Bill Amount</th><th style="text-align:right">Received</th>
+            <th style="text-align:right">Discount</th><th style="text-align:right">Outstanding</th>
+            <th>Days</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Bengal Agro Packaging</td><td>12-10-2026</td><td>INV-00841</td>
+                <td class="n">2,00,000.00</td><td class="n">—</td><td class="n">—</td><td class="n">2,00,000.00</td><td>68</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+            <tr><td>Eastern Cement Sacks Co.</td><td>19-10-2026</td><td>INV-00856</td>
+                <td class="n">5,40,000.00</td><td class="n">2,00,000.00</td><td class="n">—</td><td class="n">3,40,000.00</td><td>61</td><td><span class="pill part">Partly Paid</span></td></tr>
+            <tr><td>Bengal Agro Packaging</td><td>03-11-2026</td><td>INV-00897</td>
+                <td class="n">3,00,000.00</td><td class="n">1,00,000.00</td><td class="n">—</td><td class="n">2,00,000.00</td><td>46</td><td><span class="pill part">Partly Paid</span></td></tr>
+            <tr><td>Kalyani Woven Mills</td><td>14-11-2026</td><td>INV-00912</td>
+                <td class="n">4,25,000.00</td><td class="n">1,25,000.00</td><td class="n">8,000.00</td><td class="n">2,92,000.00</td><td>35</td><td><span class="pill part">Partly Paid</span></td></tr>
+            <tr><td>Bengal Agro Packaging</td><td>28-11-2026</td><td>INV-00945</td>
+                <td class="n">1,50,000.00</td><td class="n">—</td><td class="n">—</td><td class="n">1,50,000.00</td><td>21</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+            <tr><td>Eastern Cement Sacks Co.</td><td>09-12-2026</td><td>INV-01002</td>
+                <td class="n">2,35,000.00</td><td class="n">—</td><td class="n">—</td><td class="n">2,35,000.00</td><td>10</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+            <tr><td>Kalyani Woven Mills</td><td>16-12-2026</td><td>INV-01018</td>
+                <td class="n">8,40,000.00</td><td class="n">—</td><td class="n">—</td><td class="n">8,40,000.00</td><td>3</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+            <tr class="total"><td>Total</td><td></td><td></td>
+                <td class="n">26,90,000.00</td><td class="n">4,25,000.00</td><td class="n">8,000.00</td><td class="n">22,57,000.00</td><td></td><td></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <!-- PARTY LEDGER -->
+      <section class="page" id="party">
+        <h2 class="ttl">Party Ledger</h2>
+        <p class="sub">Bengal Agro Packaging · all companies · 01-04-2026 to 19-12-2026</p>
+
+        <p class="note">Showing this party across every company in the group. Each row keeps the company it belongs to; the companies' books are not merged.</p>
+
+        <div class="scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Vch No</th><th>Type</th><th>Company</th><th>Particulars</th>
+            <th style="text-align:right">Debit</th><th style="text-align:right">Credit</th>
+            <th style="text-align:right">Balance</th></tr></thead>
+          <tbody>
+            <tr><td></td><td></td><td></td><td></td><td><i>Opening Balance</i></td><td class="n"></td><td class="n"></td><td class="n">45,000.00 Dr</td></tr>
+            <tr><td>12-10-2026</td><td>SAL/0841</td><td>Sales</td><td>Tricon Polyfabs</td><td>Sales</td><td class="n">2,00,000.00</td><td class="n"></td><td class="n">2,45,000.00 Dr</td></tr>
+            <tr><td>03-11-2026</td><td>SAL/0897</td><td>Sales</td><td>Tricon Polyfabs</td><td>Sales</td><td class="n">3,00,000.00</td><td class="n"></td><td class="n">5,45,000.00 Dr</td></tr>
+            <tr><td>21-11-2026</td><td>RCP/0036</td><td>Receipt</td><td>Tricon Polyfabs</td><td>HDFC Bank – Current A/c</td><td class="n"></td><td class="n">1,00,000.00</td><td class="n">4,45,000.00 Dr</td></tr>
+            <tr><td>28-11-2026</td><td>SAL/0945</td><td>Sales</td><td>Tricon Polyfabs</td><td>Sales</td><td class="n">1,50,000.00</td><td class="n"></td><td class="n">5,95,000.00 Dr</td></tr>
+            <tr><td>05-12-2026</td><td>SAL/0221</td><td>Sales</td><td>Sarvah Polyfab</td><td>Sales</td><td class="n">1,90,000.00</td><td class="n"></td><td class="n">7,85,000.00 Dr</td></tr>
+            <tr><td>19-12-2026</td><td>RCP/0042</td><td>Receipt</td><td>Tricon Polyfabs</td><td>HDFC Bank – Current A/c</td><td class="n"></td><td class="n">2,50,000.00</td><td class="n">5,35,000.00 Dr</td></tr>
+            <tr class="total"><td></td><td></td><td></td><td></td><td>Closing Balance</td><td class="n">8,40,000.00</td><td class="n">3,50,000.00</td><td class="n">5,35,000.00 Dr</td></tr>
+          </tbody>
+        </table>
+        </div>
+
+        <div class="card" style="margin-top:10px">
+          <h3>Pending Bills</h3>
+          <table>
+            <thead><tr><th>Bill Date</th><th>Bill No</th><th style="text-align:right">Bill Amount</th>
+              <th style="text-align:right">Received</th><th style="text-align:right">Outstanding</th><th>Days</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>12-10-2026</td><td>INV-00841</td><td class="n">2,00,000.00</td><td class="n">—</td><td class="n">2,00,000.00</td><td>68</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+              <tr><td>03-11-2026</td><td>INV-00897</td><td class="n">3,00,000.00</td><td class="n">1,00,000.00</td><td class="n">2,00,000.00</td><td>46</td><td><span class="pill part">Partly Paid</span></td></tr>
+              <tr><td>28-11-2026</td><td>INV-00945</td><td class="n">1,50,000.00</td><td class="n">—</td><td class="n">1,50,000.00</td><td>21</td><td><span class="pill unpaid">Unpaid</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- DAY BOOK -->
+      <section class="page" id="daybook">
+        <h2 class="ttl">Day Book</h2>
+        <p class="sub">All companies · 18-12-2026 to 19-12-2026</p>
+        <div class="scroll" style="max-height:none">
+        <table>
+          <thead><tr><th>Date</th><th>Vch No</th><th>Type</th><th>Company</th><th>Particulars</th>
+            <th>Party</th><th>Mode</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th></tr></thead>
+          <tbody>
+            <tr><td>19-12-2026</td><td>RCP/042</td><td>Receipt</td><td>Tricon Polyfabs</td><td>HDFC Bank – Current A/c</td><td>Bengal Agro Packaging</td><td>HDFC Bank</td><td class="n">2,50,000.00</td><td class="n"></td></tr>
+            <tr><td>19-12-2026</td><td>RCP/042</td><td>Receipt</td><td>Tricon Polyfabs</td><td>Bengal Agro Packaging</td><td>Bengal Agro Packaging</td><td>HDFC Bank</td><td class="n"></td><td class="n">2,50,000.00</td></tr>
+            <tr><td>19-12-2026</td><td>SAL/118</td><td>Sales</td><td>Tricon Polyfabs</td><td>Sales</td><td>Eastern Cement Sacks Co.</td><td>Credit</td><td class="n"></td><td class="n">8,40,000.00</td></tr>
+            <tr><td>19-12-2026</td><td>SAL/118</td><td>Sales</td><td>Tricon Polyfabs</td><td>Eastern Cement Sacks Co.</td><td>Eastern Cement Sacks Co.</td><td>Credit</td><td class="n">8,40,000.00</td><td class="n"></td></tr>
+            <tr><td>19-12-2026</td><td>PMT/073</td><td>Payment</td><td>Tricon Polyfabs</td><td>Howrah Transport &amp; Logistics</td><td>Howrah Transport</td><td>Cash in Hand</td><td class="n">14,500.00</td><td class="n"></td></tr>
+            <tr><td>19-12-2026</td><td>PMT/073</td><td>Payment</td><td>Tricon Polyfabs</td><td>Cash in Hand</td><td>Howrah Transport</td><td>Cash in Hand</td><td class="n"></td><td class="n">14,500.00</td></tr>
+            <tr class="total"><td></td><td></td><td></td><td></td><td>Total</td><td></td><td></td><td class="n">11,04,500.00</td><td class="n">11,04,500.00</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="card" style="margin-top:10px"><b>3 vouchers, 6 lines &nbsp;&nbsp; Debit 11,04,500.00 &nbsp;&nbsp; Credit 11,04,500.00 &nbsp;&nbsp; Balanced</b></div>
+      </section>
+
+      <!-- SUNDRY DEBTORS -->
+      <section class="page" id="debtors">
+        <h2 class="ttl">Sundry Debtors</h2>
+        <p class="sub">All companies · as on 19-12-2026</p>
+        <div class="scroll" style="max-height:none">
+        <table>
+          <thead><tr><th>Party</th><th>Company</th><th style="text-align:right">Opening</th>
+            <th style="text-align:right">Total Billed</th><th style="text-align:right">Received</th>
+            <th style="text-align:right">Discount</th><th style="text-align:right">Closing</th>
+            <th>Bills</th><th>Oldest</th></tr></thead>
+          <tbody>
+            <tr><td>Kalyani Woven Mills</td><td>Tricon Polyfabs</td><td class="n">65,000.00</td><td class="n">12,65,000.00</td><td class="n">1,25,000.00</td><td class="n">8,000.00</td><td class="n">11,97,000.00</td><td>2</td><td>35d</td></tr>
+            <tr><td>Eastern Cement Sacks Co.</td><td>Tricon Polyfabs</td><td class="n">1,12,000.00</td><td class="n">7,75,000.00</td><td class="n">2,00,000.00</td><td class="n">—</td><td class="n">6,87,000.00</td><td>2</td><td>61d</td></tr>
+            <tr><td>Bengal Agro Packaging</td><td>Tricon Polyfabs</td><td class="n">45,000.00</td><td class="n">6,50,000.00</td><td class="n">3,50,000.00</td><td class="n">—</td><td class="n">3,45,000.00</td><td>3</td><td>68d</td></tr>
+            <tr><td>Bengal Agro Packaging</td><td>Sarvah Polyfab</td><td class="n">—</td><td class="n">1,90,000.00</td><td class="n">—</td><td class="n">—</td><td class="n">1,90,000.00</td><td>1</td><td>14d</td></tr>
+            <tr class="total"><td>Total</td><td>4 accounts</td><td class="n">2,22,000.00</td><td class="n">28,80,000.00</td><td class="n">6,75,000.00</td><td class="n">8,000.00</td><td class="n">24,19,000.00</td><td>8</td><td></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note" style="margin-top:10px">A party trading with two companies appears once per company, never merged. Receivables and payables are reported on separate screens and are never netted against each other.</p>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="page" id="reports">
+        <h2 class="ttl">Reports</h2>
+        <p class="sub">Every report can be saved as Excel or PDF, or printed. Files are written to the Reports folder on the pendrive.</p>
+
+        <div class="card" style="padding:12px 10px">
+          <div class="row">
+            <div class="f"><label>FROM</label><input type="date" value="2026-12-01"></div>
+            <div class="f"><label>TO</label><input type="date" value="2026-12-19"></div>
+            <div class="f"><label>PARTY (where applicable)</label><select><option>All Parties</option></select></div>
+            <button class="btn pri">Export All (one workbook)</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px" id="reportCards"></div>
+      </section>
+
+      <!-- BACKUP -->
+      <section class="page" id="backup">
+        <h2 class="ttl">Backup &amp; Restore</h2>
+        <p class="sub">Automatic backup every 5 minutes · last successful 19-12-2026 14:42:10 · next due 14:47:10</p>
+
+        <div class="banner warn-b">
+          <b>About backups on this pendrive</b>
+          Automatic backups are stored on this same pendrive, as requested. They protect you against a wrong
+          entry, an accidental deletion or a damaged database file. They do <b style="display:inline">NOT</b>
+          protect you if the pendrive is lost, stolen, physically broken or stops working, because the backups
+          would be lost with it. Export a manual backup to another location regularly.
+          <div style="margin-top:10px"><button class="btn">Export a Backup to Another Location</button></div>
+        </div>
+
+        <div class="card" style="padding:12px 10px">
+          <div class="row">
+            <button class="btn pri">Create Manual Backup</button>
+            <button class="btn">Verify Selected</button>
+            <button class="btn danger">Restore Selected</button>
+            <button class="btn">Refresh List</button>
+          </div>
+        </div>
+
+        <div class="scroll" style="max-height:none">
+        <table>
+          <thead><tr><th>Created</th><th>Kind</th><th>File</th><th>Size</th><th>Checksum</th></tr></thead>
+          <tbody>
+            <tr><td>19-12-2026 14:42:10</td><td>Automatic</td><td>Accounts_Automatic_2026-12-19_144210.db</td><td>1.8 MB</td><td>a3f91c04e8b27d55...</td></tr>
+            <tr><td>19-12-2026 14:37:09</td><td>Automatic</td><td>Accounts_Automatic_2026-12-19_143709.db</td><td>1.8 MB</td><td>77c2e5a10fb4d938...</td></tr>
+            <tr><td>19-12-2026 09:15:44</td><td>Manual</td><td>Accounts_Manual_2026-12-19_091544.db</td><td>1.7 MB</td><td>0b84df6120ae71c3...</td></tr>
+            <tr><td>18-12-2026 18:30:02</td><td>RestorePoint</td><td>Accounts_RestorePoint_2026-12-18_183002.db</td><td>1.7 MB</td><td>ce1980b7fa23c460...</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="fkeys">
+      <button class="fkey">F4 Contra</button>
+      <button class="fkey">F5 Payment</button>
+      <button class="fkey">F6 Receipt</button>
+      <button class="fkey">F7 Journal</button>
+      <button class="fkey">F8 Sales</button>
+      <button class="fkey">F9 Purchase</button>
+      <span style="width:14px"></span>
+      <button class="fkey">Ctrl+P Print</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Report catalogue, matching ReportsPage.xaml.cs
+const reports = [
+  ["Cash Book","Every cash receipt and payment with a running balance."],
+  ["Bank Book","Deposits, withdrawals and transfers across bank accounts."],
+  ["Day Book","Every voucher posted in the period, debit and credit per line."],
+  ["Sales Register","All sales invoices raised in the period, cash and credit."],
+  ["Purchase Register","All purchase invoices recorded in the period."],
+  ["Money Received Register","All receipts, showing which account the money came into."],
+  ["Payment Register","All payments made, to parties and to expense heads."],
+  ["Party Ledger","One party's full account with a running balance."],
+  ["Bill-Wise Outstanding","Every unsettled bill with received, discount and days pending."],
+  ["Sundry Debtors","Party-wise receivable summary with bill counts and ageing."],
+  ["Sundry Creditors","Party-wise payable summary, kept separate from receivables."],
+  ["Discount Allowed","Every discount given, kept apart from cash received."],
+  ["Company Summary","Each company's cash, bank, sales, debtors and creditors."],
+  ["Combined Group Summary","Consolidated totals, with the per-company breakdown."],
+  ["Daily Rokad","The traditional two-sided Jama / Naam cash sheet."],
+  ["Daily Closing Report","The full day-end position, with a trial balance check."],
+  ["Trial Balance","Every ledger balance, proving debits equal credits."]
+];
+
+document.getElementById("reportCards").innerHTML = reports.map(([name, desc]) => `
+  <div class="card" style="margin:0">
+    <div style="font-weight:600;font-size:13.5px;color:var(--navy)">${name}</div>
+    <div class="sub" style="height:44px;margin:4px 0 10px">${desc}</div>
+    <div class="row">
+      <button class="btn" style="width:72px">View</button>
+      <button class="btn" style="width:72px">Excel</button>
+      <button class="btn" style="width:72px">PDF</button>
+    </div>
+  </div>`).join("");
+
+// Navigation
+document.querySelectorAll(".nav").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav").forEach(b => b.classList.remove("on"));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("on"));
+    button.classList.add("on");
+    const page = document.getElementById(button.dataset.p);
+    if (page) page.classList.add("on");
+    document.querySelector(".content").scrollTop = 0;
+  });
+});
+</script>
+</body>
+</html>

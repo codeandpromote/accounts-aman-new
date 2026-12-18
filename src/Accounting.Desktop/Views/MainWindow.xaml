@@ -1,0 +1,132 @@
+<Window x:Class="Accounting.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Accounting Software" Height="840" Width="1480"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized"
+        Background="{StaticResource Paper}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="208" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Navigation rail (section 22.2) -->
+        <Border Grid.Column="0" Background="{StaticResource Navy}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="16,18,16,14">
+                    <TextBlock Text="ACCOUNTING" FontSize="15" FontWeight="Bold" Foreground="White" />
+                    <TextBlock x:Name="CompanyLabel" FontSize="11" Foreground="{StaticResource Accent}"
+                               TextWrapping="Wrap" Margin="0,3,0,0" />
+                </StackPanel>
+
+                <Border DockPanel.Dock="Bottom" Background="#091A2D" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock x:Name="BackupStatusText" FontSize="10" Foreground="#8FA7C0"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="UserLabel" FontSize="10" Foreground="#6F87A0" Margin="0,5,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="NavPanel" Margin="0,4,0,10">
+                        <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}"
+                                     Content="Dashboard" IsChecked="True" Tag="dashboard"
+                                     Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Voucher Entry"
+                                     Tag="voucher" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Day Book"
+                                     Tag="daybook" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Cash Book"
+                                     Tag="cashbook" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Bank Book"
+                                     Tag="bankbook" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Daily Rokad"
+                                     Tag="rokad" Checked="OnNavChecked" />
+
+                        <TextBlock Text="RECEIVABLES" FontSize="9.5" Foreground="#5E7B96"
+                                   Margin="16,14,0,4" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Party Ledger"
+                                     Tag="party" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Outstanding Bills"
+                                     Tag="outstanding" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Sundry Debtors"
+                                     Tag="debtors" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Sundry Creditors"
+                                     Tag="creditors" Checked="OnNavChecked" />
+
+                        <TextBlock Text="SYSTEM" FontSize="9.5" Foreground="#5E7B96"
+                                   Margin="16,14,0,4" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Reports"
+                                     Tag="reports" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Masters"
+                                     Tag="masters" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Backup &amp; Restore"
+                                     Tag="backup" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Day-End Closing"
+                                     Tag="dayend" Checked="OnNavChecked" />
+                        <RadioButton Style="{StaticResource NavButton}" Content="Settings"
+                                     Tag="settings" Checked="OnNavChecked" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Content -->
+        <DockPanel Grid.Column="1">
+            <!-- Top bar -->
+            <Border DockPanel.Dock="Top" Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="18,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Company:" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="CompanySelector" Width="280"
+                                  SelectionChanged="OnCompanyChanged"
+                                  DisplayMemberPath="Name" SelectedValuePath="Id" />
+                        <TextBlock x:Name="TodayLabel" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" Margin="18,0,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="Backup Now" Style="{StaticResource SecondaryButton}"
+                                Click="OnBackupNow" Margin="0,0,8,0" />
+                        <Button Content="Lock" Style="{StaticResource SecondaryButton}"
+                                Click="OnLock" Margin="0,0,8,0" />
+                        <Button Content="Exit" Style="{StaticResource SecondaryButton}"
+                                Click="OnExit" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Drive / write-block banner -->
+            <Border x:Name="GateBanner" DockPanel.Dock="Top" Style="{StaticResource BannerDanger}"
+                    Visibility="Collapsed" Margin="18,12,18,0">
+                <TextBlock x:Name="GateBannerText" TextWrapping="Wrap" FontWeight="SemiBold"
+                           Foreground="{StaticResource Negative}" />
+            </Border>
+
+            <!-- Function keys (section 22.3) -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource SurfaceAlt}"
+                    BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="14,7">
+                <WrapPanel>
+                    <Button Content="F4 Contra" Style="{StaticResource FKeyButton}" Tag="Contra" Click="OnFKeyVoucher" />
+                    <Button Content="F5 Payment" Style="{StaticResource FKeyButton}" Tag="Payment" Click="OnFKeyVoucher" />
+                    <Button Content="F6 Receipt" Style="{StaticResource FKeyButton}" Tag="Receipt" Click="OnFKeyVoucher" />
+                    <Button Content="F7 Journal" Style="{StaticResource FKeyButton}" Tag="Journal" Click="OnFKeyVoucher" />
+                    <Button Content="F8 Sales" Style="{StaticResource FKeyButton}" Tag="Sales" Click="OnFKeyVoucher" />
+                    <Button Content="F9 Purchase" Style="{StaticResource FKeyButton}" Tag="Purchase" Click="OnFKeyVoucher" />
+                    <Border Width="14" />
+                    <Button Content="Ctrl+P Print" Style="{StaticResource FKeyButton}" Click="OnPrint" />
+                </WrapPanel>
+            </Border>
+
+            <ContentControl x:Name="ContentHost" Margin="18,12,18,12" />
+        </DockPanel>
+    </Grid>
+</Window>

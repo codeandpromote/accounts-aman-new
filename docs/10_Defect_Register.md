@@ -1,0 +1,110 @@
+# 10. Defect Register
+
+Written for: the client and the reviewer. Required by section 25.
+
+## Found and fixed during development
+
+### DEF-001 — Receipt moved cash even when its bill allocation was rejected
+- **Severity:** Critical (wrong balances)
+- **Found by:** the reference suite, `guard_rails()` — not by reading the code
+- **Symptom:** a receipt whose allocation failed validation had already been
+  committed. Cash increased, the party was credited, and the allocation was
+  rejected. The books gained money that was never received. The guard-rail
+  assertion expected a party balance of −20,000 and got −80,000.
+- **Cause:** `_apply_allocations` ran *after* the voucher was committed.
+- **Fix:** allocations are now validated and built before the voucher is
+  committed, and voucher + bill + allocations are written in one transaction.
+  Same change in both the reference engine and `AccountingEngine.cs`.
+- **Retest:** reference suite 64/64 pass. Regression test
+  `RejectedAllocation_LeavesNoCashBehind` added to the xUnit suite.
+- **Status:** Fixed, retested in the reference implementation.
+
+### DEF-002 — Voucher numbering repeated after a cancellation
+- **Severity:** High (duplicate voucher numbers)
+- **Found by:** review, while writing the schema's unique index
+- **Symptom:** `NextVoucherNumber` counted existing vouchers and added one. After
+  a cancellation the count dropped and the next voucher was handed a number that
+  was already taken, violating `ix_voucher_no`.
+- **Fix:** derive from the highest number already used, not a count. A unique
+  index on (company, type, voucher_no) enforces it at the database level too.
+- **Retest:** `VoucherNumbering_DoesNotRepeatAfterACancellation` added.
+- **Status:** Fixed, test written (not yet run).
+
+### DEF-003 — `Encoding.GetEncoding(1252)` throws on .NET 8
+- **Severity:** High (every PDF export would fail)
+- **Found by:** review
+- **Symptom:** code page 1252 is not registered by default on .NET Core / .NET 8.
+  The PDF writer would throw on first use.
+- **Fix:** use the built-in `Encoding.Latin1`; everything is escaped to ASCII
+  first, so it is a faithful encoder.
+- **Status:** Fixed.
+
+### DEF-004 — XAML heading class collided with the page-switcher
+- **Severity:** Medium (prototype only)
+- **Symptom:** `h2.page` inherited `display:none` from the `.page` rule, hiding
+  every heading in the prototype.
+- **Fix:** renamed the heading class to `.ttl`.
+- **Status:** Fixed, verified.
+
+### DEF-005 — Invalid colour literal in MainWindow.xaml
+- **Severity:** Medium (would fail XAML compilation)
+- **Symptom:** `Foreground="#5E7burn"` — a typo. Well-formed XML, so the XML
+  check passed; only a targeted scan of colour literals caught it.
+- **Fix:** corrected to `#5E7B96`. A hex-validity scan added to the checks.
+- **Status:** Fixed.
+
+### DEF-006 — Dependency on Microsoft.VisualBasic for an input box
+- **Severity:** Medium (would fail to compile)
+- **Fix:** replaced with `PromptDialog`, built in code.
+- **Status:** Fixed.
+
+### DEF-007 — Radio buttons located by walking the visual tree before it existed
+- **Severity:** Medium (voucher type would silently fail to switch)
+- **Symptom:** `Prepare()` can be called before the page is rendered; a visual
+  tree walk finds nothing and reports no error.
+- **Fix:** named the buttons in XAML and set them directly.
+- **Status:** Fixed.
+
+### DEF-008 — Ambiguous event-handler overloads
+- **Severity:** Medium (XAML hookup ambiguity)
+- **Symptom:** `OnFilterChanged` existed taking `RoutedEventArgs`,
+  `SelectionChangedEventArgs` and `TextChangedEventArgs`; the latter two derive
+  from the first.
+- **Fix:** removed the base-class overload.
+- **Status:** Fixed.
+
+### DEF-009 — Schema forward reference and pragma inside a transaction
+- **Severity:** Medium
+- **Symptom:** `ledger` referenced `party` before it was created, and
+  `journal_mode` was set inside the migration — it cannot be changed inside a
+  transaction.
+- **Fix:** reordered the DDL; pragmas moved to connection open.
+- **Status:** Fixed.
+
+## Carried into testing — known, not yet addressed
+
+### OPEN-001 — Nothing has been compiled
+- **Severity:** Blocks release
+- Expect compile errors on the first build. Everything below depends on this.
+
+### OPEN-002 — xUnit suite never executed
+- **Severity:** Blocks release
+- The reference suite passes; the C# port of it has not been run.
+
+### OPEN-003 — Section 26 tests 12 and 13 not run
+- **Severity:** Blocks release
+- Need Windows and a physical pendrive. Procedures in `09_QA_Test_Plan.md`.
+
+### OPEN-004 — UI code paths unexercised
+- **Severity:** Blocks release
+- The engine is validated. The code that reads the screen and calls it is not.
+
+### OPEN-005 — No year-end rollover
+- **Severity:** Low; out of specified scope
+- Only day-end closing was specified. Raise with the client if closing stock or
+  a profit-and-loss transfer is wanted at year end.
+
+### OPEN-006 — No intercompany elimination
+- **Severity:** Low; out of specified scope
+- Section 20 asks for it "where applicable"; no intercompany trading was
+  described. Raise if the group trades internally.

@@ -1,0 +1,97 @@
+<UserControl x:Class="Accounting.Desktop.Views.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Settings" Style="{StaticResource Heading1}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12"
+                       Text="Security, device registration and administrator data controls." />
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="This Installation" Style="{StaticResource Heading2}" />
+                    <TextBlock x:Name="DeviceInfoText" TextWrapping="Wrap" FontFamily="Consolas"
+                               FontSize="11.5" />
+                    <Border x:Name="WeakIdentityBanner" Style="{StaticResource BannerWarning}"
+                            Visibility="Collapsed" Margin="0,10,0,0">
+                        <TextBlock TextWrapping="Wrap" FontSize="11.5"
+                                   Text="This drive did not report a hardware serial number, so the device check is using the volume serial alone. A reformat of another drive could be made to match it. The encryption of the database is unaffected and remains the real protection." />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Change Password" Style="{StaticResource Heading2}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="CURRENT PASSWORD" Style="{StaticResource FieldLabel}" />
+                            <PasswordBox x:Name="CurrentPassword" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="NEW PASSWORD" Style="{StaticResource FieldLabel}" />
+                            <PasswordBox x:Name="NewPassword" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                            <TextBlock Text="CONFIRM" Style="{StaticResource FieldLabel}" />
+                            <PasswordBox x:Name="ConfirmPassword" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" VerticalAlignment="Bottom">
+                            <Button Content="Change" Width="110" Style="{StaticResource PrimaryButton}"
+                                    Click="OnChangePassword" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Changing the password re-wraps the encryption key. It is instant and does not re-encrypt the data. Your existing recovery key continues to work." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Recovery Key" Style="{StaticResource Heading2}" />
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Issuing a new recovery key immediately invalidates the old one. Do this if the old key may have been seen by someone who should not have it." />
+                    <Button Content="Issue a New Recovery Key" Width="220" HorizontalAlignment="Left"
+                            Style="{StaticResource SecondaryButton}" Click="OnRotateRecoveryKey" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Audit Trail" Style="{StaticResource Heading2}" />
+                    <DataGrid x:Name="AuditGrid" MaxHeight="260">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="When" Binding="{Binding WhenText}" Width="165" />
+                            <DataGridTextColumn Header="User" Binding="{Binding UserName}" Width="110" />
+                            <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="150" />
+                            <DataGridTextColumn Header="Summary" Binding="{Binding Summary}" Width="2*" />
+                            <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- Section 27 -->
+            <Border Style="{StaticResource BannerDanger}" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="Administrator Data Controls" FontWeight="Bold" FontSize="14"
+                               Foreground="{StaticResource Negative}" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,6,0,12" FontSize="11.5"
+                               Text="These actions erase business data. A backup is taken automatically before any of them runs, but a backup on this same pendrive will not survive losing the pendrive. Export a copy elsewhere first." />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Reset One Company's Data" Style="{StaticResource DangerButton}"
+                                Margin="0,0,8,0" Click="OnResetCompany" />
+                        <Button Content="Erase All Business Data" Style="{StaticResource DangerButton}"
+                                Click="OnWipeAll" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

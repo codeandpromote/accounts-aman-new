@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Accounting.Desktop</RootNamespace>
+    <AssemblyName>AccountingSoftware</AssemblyName>
+    <ApplicationIcon></ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Accounting.Core\Accounting.Core.csproj" />
+    <ProjectReference Include="..\Accounting.Data\Accounting.Data.csproj" />
+    <ProjectReference Include="..\Accounting.Reports\Accounting.Reports.csproj" />
+    <ProjectReference Include="..\Accounting.Security\Accounting.Security.csproj" />
+  </ItemGroup>
+</Project>

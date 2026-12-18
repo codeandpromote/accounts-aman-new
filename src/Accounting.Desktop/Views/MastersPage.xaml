@@ -1,0 +1,203 @@
+<UserControl x:Class="Accounting.Desktop.Views.MastersPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Masters" Style="{StaticResource Heading1}" />
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                   Text="Companies, parties, ledger heads and bank accounts." />
+
+        <TabControl Background="Transparent" BorderThickness="0">
+            <!-- Companies -->
+            <TabItem Header="Companies">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="360" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock x:Name="CompanyFormTitle" Text="New Company"
+                                           Style="{StaticResource Heading2}" />
+                                <TextBlock Text="COMPANY NAME" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="CompanyName" Margin="0,0,0,8" />
+                                <TextBlock Text="SHORT CODE" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="CompanyCode" CharacterCasing="Upper" Margin="0,0,0,8" />
+                                <TextBlock Text="ADDRESS" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="CompanyAddress" AcceptsReturn="True" Height="52"
+                                         TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <TextBlock Text="CONTACT" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="CompanyContact" Margin="0,0,0,8" />
+                                <TextBlock Text="GSTIN (optional)" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="CompanyGstin" CharacterCasing="Upper" Margin="0,0,0,8" />
+                                <TextBlock Text="FINANCIAL YEAR START" Style="{StaticResource FieldLabel}" />
+                                <DatePicker x:Name="CompanyFyStart" Margin="0,0,0,8" />
+                                <TextBlock Text="OPENING CASH BALANCE" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="CompanyOpeningCash" Style="{StaticResource AmountBox}"
+                                         Margin="0,0,0,8" />
+                                <CheckBox x:Name="CompanyActive" Content="Active" IsChecked="True"
+                                          Margin="0,4,0,12" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Save" Width="110" Style="{StaticResource PrimaryButton}"
+                                            Margin="0,0,8,0" Click="OnSaveCompany" />
+                                    <Button Content="Clear" Width="90" Style="{StaticResource SecondaryButton}"
+                                            Click="OnClearCompany" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <DataGrid x:Name="CompanyGrid" Grid.Column="1" MouseDoubleClick="OnEditCompany">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="90" />
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
+                            <DataGridTextColumn Header="Financial Year" Binding="{Binding FyText}" Width="140" />
+                            <DataGridTextColumn Header="Cash" Binding="{Binding CashText}" Width="130" />
+                            <DataGridTextColumn Header="Bank" Binding="{Binding BankText}" Width="130" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="90" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- Parties -->
+            <TabItem Header="Parties">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="360" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock x:Name="PartyFormTitle" Text="New Party"
+                                           Style="{StaticResource Heading2}" />
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                           Text="A party is created once for the whole group, then linked to the companies it trades with." />
+                                <TextBlock Text="PARTY NAME" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyName" Margin="0,0,0,8" />
+                                <TextBlock Text="PARTY CODE" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyCode" Margin="0,0,0,8" />
+                                <TextBlock Text="CLASSIFICATION" Style="{StaticResource FieldLabel}" />
+                                <ComboBox x:Name="PartyClassification" Margin="0,0,0,8" />
+                                <TextBlock Text="MOBILE" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyMobile" Margin="0,0,0,8" />
+                                <TextBlock Text="EMAIL" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyEmail" Margin="0,0,0,8" />
+                                <TextBlock Text="GSTIN (optional)" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyGstin" CharacterCasing="Upper" Margin="0,0,0,8" />
+                                <TextBlock Text="ADDRESS" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyAddress" AcceptsReturn="True" Height="48"
+                                         TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                                <TextBlock Text="LINK TO COMPANIES" Style="{StaticResource FieldLabel}" />
+                                <ItemsControl x:Name="PartyCompanyList" Margin="0,0,0,8" />
+
+                                <TextBlock Text="OPENING BALANCE" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PartyOpening" Style="{StaticResource AmountBox}"
+                                         Margin="0,0,0,4" />
+                                <ComboBox x:Name="PartyOpeningType" Margin="0,0,0,12" />
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Save" Width="110" Style="{StaticResource PrimaryButton}"
+                                            Margin="0,0,8,0" Click="OnSaveParty" />
+                                    <Button Content="Clear" Width="90" Style="{StaticResource SecondaryButton}"
+                                            Click="OnClearParty" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <DockPanel Grid.Column="1">
+                        <TextBox x:Name="PartySearch" DockPanel.Dock="Top" Margin="0,0,0,8"
+                                 TextChanged="OnPartySearch" />
+                        <DataGrid x:Name="PartyGrid" MouseDoubleClick="OnEditParty">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
+                                <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="100" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding Classification}" Width="110" />
+                                <DataGridTextColumn Header="Mobile" Binding="{Binding Mobile}" Width="130" />
+                                <DataGridTextColumn Header="Companies" Binding="{Binding CompaniesText}" Width="*" />
+                                <DataGridTextColumn Header="Balance" Binding="{Binding BalanceText}" Width="140" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Ledgers -->
+            <TabItem Header="Ledger Heads">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="New Ledger Head" Style="{StaticResource Heading2}" />
+                            <TextBlock Text="LEDGER NAME" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="LedgerName" Margin="0,0,0,8" />
+                            <TextBlock Text="GROUP" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="LedgerGroupBox" Margin="0,0,0,8" />
+                            <TextBlock Text="OPENING BALANCE (+Dr / -Cr)" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="LedgerOpening" Style="{StaticResource AmountBox}" Margin="0,0,0,12" />
+                            <Button Content="Add Ledger" Width="130" HorizontalAlignment="Left"
+                                    Style="{StaticResource PrimaryButton}" Click="OnSaveLedger" />
+                        </StackPanel>
+                    </Border>
+
+                    <DataGrid x:Name="LedgerGrid" Grid.Column="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Ledger" Binding="{Binding Name}" Width="2*" />
+                            <DataGridTextColumn Header="Group" Binding="{Binding GroupText}" Width="*" />
+                            <DataGridTextColumn Header="Opening" Binding="{Binding OpeningText}" Width="140" />
+                            <DataGridTextColumn Header="Current Balance" Binding="{Binding BalanceText}" Width="150" />
+                            <DataGridTextColumn Header="System" Binding="{Binding SystemText}" Width="90" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- Bank accounts -->
+            <TabItem Header="Bank Accounts">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="New Bank Account" Style="{StaticResource Heading2}" />
+                            <TextBlock Text="BANK NAME" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="BankName" Margin="0,0,0,8" />
+                            <TextBlock Text="DISPLAY NAME" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="BankDisplay" Margin="0,0,0,8" />
+                            <TextBlock Text="ACCOUNT NUMBER" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="BankAccountNo" Margin="0,0,0,8" />
+                            <TextBlock Text="IFSC" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="BankIfsc" CharacterCasing="Upper" Margin="0,0,0,8" />
+                            <TextBlock Text="OPENING BALANCE" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="BankOpening" Style="{StaticResource AmountBox}" Margin="0,0,0,12" />
+                            <Button Content="Add Bank Account" Width="160" HorizontalAlignment="Left"
+                                    Style="{StaticResource PrimaryButton}" Click="OnSaveBank" />
+                        </StackPanel>
+                    </Border>
+
+                    <DataGrid x:Name="BankGrid" Grid.Column="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Display Name" Binding="{Binding DisplayName}" Width="*" />
+                            <DataGridTextColumn Header="Bank" Binding="{Binding BankName}" Width="*" />
+                            <DataGridTextColumn Header="Account No" Binding="{Binding MaskedAccountNumber}" Width="160" />
+                            <DataGridTextColumn Header="IFSC" Binding="{Binding Ifsc}" Width="120" />
+                            <DataGridTextColumn Header="Balance" Binding="{Binding BalanceText}" Width="150" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

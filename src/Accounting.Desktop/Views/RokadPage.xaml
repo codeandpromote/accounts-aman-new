@@ -1,0 +1,104 @@
+<UserControl x:Class="Accounting.Desktop.Views.RokadPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Daily Rokad — Jama / Naam" Style="{StaticResource Heading1}" />
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,10">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="◀" Style="{StaticResource SecondaryButton}" Width="40"
+                            Click="OnPreviousDay" Margin="0,0,6,0" />
+                    <DatePicker x:Name="DayPicker" Width="150" SelectedDateChanged="OnFilterChanged" />
+                    <Button Content="▶" Style="{StaticResource SecondaryButton}" Width="40"
+                            Click="OnNextDay" Margin="6,0,14,0" />
+                    <Button Content="Today" Style="{StaticResource SecondaryButton}"
+                            Click="OnToday" Margin="0,0,14,0" />
+                    <Button Content="Excel" Style="{StaticResource SecondaryButton}"
+                            Click="OnExportExcel" Margin="0,0,6,0" />
+                    <Button Content="PDF" Style="{StaticResource SecondaryButton}" Click="OnExportPdf" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,10,0,0" Padding="14,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="OPENING (B/F)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock x:Name="OpeningText" FontFamily="Consolas" FontSize="15" FontWeight="Bold" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="TOTAL JAMA" Style="{StaticResource FieldLabel}" />
+                    <TextBlock x:Name="JamaText" FontFamily="Consolas" FontSize="15" FontWeight="Bold"
+                               Foreground="{StaticResource Positive}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="TOTAL NAAM" Style="{StaticResource FieldLabel}" />
+                    <TextBlock x:Name="NaamText" FontFamily="Consolas" FontSize="15" FontWeight="Bold"
+                               Foreground="{StaticResource Negative}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="CLOSING (C/F)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock x:Name="ClosingText" FontFamily="Consolas" FontSize="17" FontWeight="Bold"
+                               Foreground="{StaticResource Navy}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                    CornerRadius="3" Margin="0,0,6,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{StaticResource PositiveSoft}" Padding="12,8">
+                        <TextBlock Text="JAMA  ·  RECEIPTS" FontWeight="Bold"
+                                   Foreground="{StaticResource Positive}" />
+                    </Border>
+                    <DataGrid x:Name="JamaGrid" BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Particulars" Binding="{Binding Particulars}" Width="*" />
+                            <DataGridTextColumn Header="Vch" Binding="{Binding VoucherNo}" Width="85" />
+                            <DataGridTextColumn Header="Amount" Binding="{Binding AmountText}" Width="125">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                    CornerRadius="3" Margin="6,0,0,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{StaticResource NegativeSoft}" Padding="12,8">
+                        <TextBlock Text="NAAM  ·  PAYMENTS" FontWeight="Bold"
+                                   Foreground="{StaticResource Negative}" />
+                    </Border>
+                    <DataGrid x:Name="NaamGrid" BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Particulars" Binding="{Binding Particulars}" Width="*" />
+                            <DataGridTextColumn Header="Vch" Binding="{Binding VoucherNo}" Width="85" />
+                            <DataGridTextColumn Header="Amount" Binding="{Binding AmountText}" Width="125">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>
