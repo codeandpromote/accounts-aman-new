@@ -102,7 +102,7 @@ public partial class OutstandingPage : UserControl, IRefreshablePage, IPrintable
         }
 
         rows = rows.OrderByDescending(r => r.DaysPending).ToList();
-        Grid.ItemsSource = rows;
+        ResultGrid.ItemsSource = rows;
 
         SubtitleText.Text = (Session.ActiveCompany?.Name ?? "All companies") +
                             $"  ·  as on {asOn:dd-MM-yyyy}  ·  {rows.Count} bills";
@@ -118,7 +118,7 @@ public partial class OutstandingPage : UserControl, IRefreshablePage, IPrintable
 
     private void OnOpenBill(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (Grid.SelectedItem is not BillView row) return;
+        if (ResultGrid.SelectedItem is not BillView row) return;
         var voucher = Session.Store.GetVoucher(row.VoucherId);
         if (voucher is not null && Window.GetWindow(this) is MainWindow main)
             main.OpenVoucher(voucher.Type, voucher.Id);

@@ -33,7 +33,7 @@
             <TextBlock x:Name="TotalsText" FontWeight="SemiBold" FontSize="14" />
         </Border>
 
-        <DataGrid x:Name="Grid" MouseDoubleClick="OnOpenParty">
+        <DataGrid x:Name="ResultGrid" MouseDoubleClick="OnOpenParty">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Party" Binding="{Binding PartyName}" Width="2*" />
                 <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="*" />

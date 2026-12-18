@@ -22,6 +22,8 @@ screens. Plus the build scripts, the test suite and this documentation.
 | PDF writer output structure — xref offsets, stream lengths, object graph | **Valid**, confirmed by an independent parser |
 | Every XAML `x:Name` and event handler resolves in code-behind | **15 of 15 view pairs clean** |
 | Every XAML file is well-formed | **Pass** |
+| Compilation of Core, Security, Reports, Data, Tests | **Pass** — first CI run on a Windows runner |
+| Compilation of Accounting.Desktop | **52 errors, both causes fixed** — awaiting re-run |
 
 **What has NOT been verified, and why:** the C# has never been compiled. This
 project was developed on macOS, the .NET SDK could not be installed (the

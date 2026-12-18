@@ -32,7 +32,7 @@
             </Border>
         </StackPanel>
 
-        <DataGrid x:Name="Grid">
+        <DataGrid x:Name="ResultGrid">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="165" />
                 <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="110" />

@@ -111,7 +111,7 @@ public partial class VoucherEntryPage : UserControl, IRefreshablePage
         AllocationCard.Visibility = Visibility.Collapsed;
         JournalCard.Visibility = Visibility.Collapsed;
         SecondAccountGroup.Visibility = Visibility.Collapsed;
-        LedgerGroup.Visibility = Visibility.Collapsed;
+        LedgerGroupPanel.Visibility = Visibility.Collapsed;
         PartyGroup.Visibility = Visibility.Visible;
         AccountGroup.Visibility = Visibility.Visible;
         DiscountGroup.Visibility = Visibility.Visible;
@@ -142,7 +142,7 @@ public partial class VoucherEntryPage : UserControl, IRefreshablePage
                 DiscountLabel.Text = "DISCOUNT RECEIVED";
                 LoadParties(companyId, LedgerGroup.SundryCreditors);
                 AccountBox.ItemsSource = cashBank;
-                LedgerGroup.Visibility = Visibility.Visible;
+                LedgerGroupPanel.Visibility = Visibility.Visible;
                 LedgerLabel.Text = "OR EXPENSE HEAD";
                 LedgerBox.ItemsSource = ledgers
                     .Where(l => l.Group is LedgerGroup.GeneralExpenses or LedgerGroup.Purchase

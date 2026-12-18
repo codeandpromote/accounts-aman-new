@@ -49,7 +49,7 @@ public partial class PartyLedgerPage : UserControl, IRefreshablePage, IPrintable
         if (PartyBox.SelectedValue is not string partyId)
         {
             SubtitleText.Text = "Choose a party to see their account.";
-            Grid.ItemsSource = BillGrid.ItemsSource = null;
+            ResultGrid.ItemsSource = BillGrid.ItemsSource = null;
             OpeningText.Text = DebitText.Text = CreditText.Text = ClosingText.Text = "-";
             return;
         }
@@ -60,7 +60,7 @@ public partial class PartyLedgerPage : UserControl, IRefreshablePage, IPrintable
 
         var ledger = Session.Reporting.GetPartyLedger(partyId, Session.ActiveCompanyId, from, to);
 
-        Grid.ItemsSource = ledger.Lines.Select(l => new
+        ResultGrid.ItemsSource = ledger.Lines.Select(l => new
         {
             l.VoucherId,
             DateText = l.Date.ToString("dd-MM-yyyy"),
@@ -108,9 +108,9 @@ public partial class PartyLedgerPage : UserControl, IRefreshablePage, IPrintable
 
     private void OnOpenVoucher(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (Grid.SelectedItem is null) return;
-        var voucherId = Grid.SelectedItem.GetType().GetProperty("VoucherId")?
-            .GetValue(Grid.SelectedItem) as string;
+        if (ResultGrid.SelectedItem is null) return;
+        var voucherId = ResultGrid.SelectedItem.GetType().GetProperty("VoucherId")?
+            .GetValue(ResultGrid.SelectedItem) as string;
         if (voucherId is null) return;
 
         var voucher = Session.Store.GetVoucher(voucherId);

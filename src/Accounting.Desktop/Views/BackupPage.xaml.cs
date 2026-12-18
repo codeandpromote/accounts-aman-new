@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Accounting.Core.Domain;
@@ -41,7 +42,7 @@ public partial class BackupPage : UserControl, IRefreshablePage
 
     private void LoadList()
     {
-        Grid.ItemsSource = Session.Backups.List().Select(b => new
+        ResultGrid.ItemsSource = Session.Backups.List().Select(b => new
         {
             Backup = b,
             CreatedText = b.CreatedLocal.ToString("dd-MM-yyyy HH:mm:ss"),
@@ -54,9 +55,9 @@ public partial class BackupPage : UserControl, IRefreshablePage
 
     private BackupFile? Selected()
     {
-        if (Grid.SelectedItem is null) return null;
-        return Grid.SelectedItem.GetType().GetProperty("Backup")?
-            .GetValue(Grid.SelectedItem) as BackupFile;
+        if (ResultGrid.SelectedItem is null) return null;
+        return ResultGrid.SelectedItem.GetType().GetProperty("Backup")?
+            .GetValue(ResultGrid.SelectedItem) as BackupFile;
     }
 
     private void OnManualBackup(object sender, RoutedEventArgs e)

@@ -74,7 +74,7 @@
             </Grid>
         </Border>
 
-        <DataGrid x:Name="Grid" MouseDoubleClick="OnOpenBill">
+        <DataGrid x:Name="ResultGrid" MouseDoubleClick="OnOpenBill">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Party" Binding="{Binding PartyName}" Width="2*" />
                 <DataGridTextColumn Header="Bill Date" Binding="{Binding BillDateText}" Width="100" />

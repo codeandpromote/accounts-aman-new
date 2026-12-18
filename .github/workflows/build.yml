@@ -42,6 +42,12 @@ jobs:
         working-directory: tests/reference
         run: python validate_scenarios.py
 
+      # Catches the two classes of problem that failed the first Windows build:
+      # an x:Name shadowing a type, and a missing System.IO import. Runs here
+      # on Linux in a second, so it fails before a Windows runner is spent.
+      - name: WPF static checks
+        run: python build/check_xaml.py
+
       - name: Summarise
         if: always()
         run: |

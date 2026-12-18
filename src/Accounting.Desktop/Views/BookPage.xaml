@@ -72,7 +72,7 @@
             </Grid>
         </Border>
 
-        <DataGrid x:Name="Grid" MouseDoubleClick="OnOpenVoucher">
+        <DataGrid x:Name="ResultGrid" MouseDoubleClick="OnOpenVoucher">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="95" />
                 <DataGridTextColumn Header="Vch No" Binding="{Binding VoucherNo}" Width="90" />

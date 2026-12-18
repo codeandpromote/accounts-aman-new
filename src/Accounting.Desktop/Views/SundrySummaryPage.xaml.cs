@@ -46,7 +46,7 @@ public partial class SundrySummaryPage : UserControl, IRefreshablePage, IPrintab
             rows = rows.Where(r => r.PartyName.Contains(search, StringComparison.OrdinalIgnoreCase))
                        .ToList();
 
-        Grid.ItemsSource = rows.Select(r => new
+        ResultGrid.ItemsSource = rows.Select(r => new
         {
             r.PartyId,
             r.PartyName,
@@ -77,9 +77,9 @@ public partial class SundrySummaryPage : UserControl, IRefreshablePage, IPrintab
     private void OnOpenParty(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         // Drilling from the summary into the party's own ledger (section 17).
-        if (Grid.SelectedItem is null) return;
-        var partyId = Grid.SelectedItem.GetType().GetProperty("PartyId")?
-            .GetValue(Grid.SelectedItem) as string;
+        if (ResultGrid.SelectedItem is null) return;
+        var partyId = ResultGrid.SelectedItem.GetType().GetProperty("PartyId")?
+            .GetValue(ResultGrid.SelectedItem) as string;
         if (partyId is null) return;
 
         MessageBox.Show(

@@ -81,11 +81,62 @@ Written for: the client and the reviewer. Required by section 25.
 - **Fix:** reordered the DDL; pragmas moved to connection open.
 - **Status:** Fixed.
 
+### DEF-010 — `System.IO` not in scope in the WPF project
+- **Severity:** Blocks build (38 of 52 first-build errors)
+- **Found by:** the first CI run on a Windows runner
+- **Symptom:** `Directory`, `Path`, `File`, `IOException` and
+  `FileNotFoundException` all reported as CS0103 "does not exist in the current
+  context" — but **only** in `Accounting.Desktop`. The other four projects use
+  the same types and compiled clean.
+- **Cause:** the SDK's implicit usings cover `System.IO` for a plain
+  `net8.0` library but not for the `net8.0-windows` WPF project, and no file
+  imported it explicitly.
+- **Fix:** explicit `using System.IO;` in the eight affected files. Checked
+  first that none of them also import `System.Windows.Shapes`, which would have
+  made `Path` ambiguous between `System.IO.Path` and `System.Windows.Shapes.Path`.
+- **Status:** Fixed, awaiting the next CI run.
+
+### DEF-011 — `x:Name` shadowed two domain enums
+- **Severity:** Blocks build (14 of 52 first-build errors)
+- **Found by:** the first CI run
+- **Symptom:** `'StackPanel' does not contain a definition for 'SundryDebtors'`
+  and `'ComboBox' does not contain a definition for 'Debtor'`.
+- **Cause:** `<StackPanel x:Name="LedgerGroup">` and
+  `<ComboBox x:Name="PartyClassification">` generate fields of those names in
+  the partial class, which shadow the `LedgerGroup` and `PartyClassification`
+  enums. Every `LedgerGroup.SundryDebtors` then resolved against the control.
+- **Fix:** renamed the controls to `LedgerGroupPanel` and
+  `PartyClassificationBox`, changing only the control references and leaving
+  the enum references alone.
+- **Note:** the pre-CI static check verified that every `x:Name` *resolved*,
+  which it did — it did not check whether a name *collided with a type*. That
+  check has been added and now runs over every XAML file.
+- **Status:** Fixed, awaiting the next CI run.
+
+### DEF-012 — Nullability mismatch on `CancelEventHandler`
+- **Severity:** Low (warning CS8622)
+- **Symptom:** `OnClosing(object sender, ...)` does not match the delegate,
+  which declares a nullable sender.
+- **Fix:** `object? sender`.
+- **Status:** Fixed.
+
+### Known fragility, not currently breaking
+Six pages use `x:Name="Grid"` on a `DataGrid`, which shadows
+`System.Windows.Controls.Grid`. It compiles today because none of those files
+use `Grid` as a type, but a future edit that does will fail confusingly. Rename
+if you touch those files.
+
 ## Carried into testing — known, not yet addressed
 
-### OPEN-001 — Nothing has been compiled
-- **Severity:** Blocks release
-- Expect compile errors on the first build. Everything below depends on this.
+### OPEN-001 — Compilation partly proven
+- **Severity:** Blocks release until the whole solution builds
+- First CI run (19 Dec 2026): **`Accounting.Core`, `Accounting.Security`,
+  `Accounting.Reports`, `Accounting.Data` and `Accounting.Tests` all compiled
+  clean.** `Accounting.Desktop` failed with 52 errors from two root causes,
+  both now fixed (DEF-010, DEF-011) but not yet re-verified.
+- Expect a second, smaller wave: when CS0103 fires the compiler stops checking
+  the rest of that expression, so errors downstream of the missing `Path` and
+  `Directory` calls were never reported.
 
 ### OPEN-002 — xUnit suite never executed
 - **Severity:** Blocks release

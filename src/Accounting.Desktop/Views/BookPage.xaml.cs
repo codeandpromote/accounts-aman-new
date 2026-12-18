@@ -59,7 +59,7 @@ public partial class BookPage : UserControl, IRefreshablePage, IPrintablePage
             SubtitleText.Text =
                 "Select a single company at the top of the screen. " +
                 "A cash book is kept per company, so a combined one would mix separate books.";
-            Grid.ItemsSource = null;
+            ResultGrid.ItemsSource = null;
             ClearTotals();
             return;
         }
@@ -84,7 +84,7 @@ public partial class BookPage : UserControl, IRefreshablePage, IPrintablePage
                 l.VoucherNo.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                 l.Narration.Contains(search, StringComparison.OrdinalIgnoreCase));
 
-        Grid.ItemsSource = lines.Select(l => new
+        ResultGrid.ItemsSource = lines.Select(l => new
         {
             l.VoucherId,
             DateText = l.Date.ToString("dd-MM-yyyy"),
@@ -141,9 +141,9 @@ public partial class BookPage : UserControl, IRefreshablePage, IPrintablePage
 
     private void OnOpenVoucher(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (Grid.SelectedItem is null) return;
-        var voucherId = Grid.SelectedItem.GetType().GetProperty("VoucherId")?
-            .GetValue(Grid.SelectedItem) as string;
+        if (ResultGrid.SelectedItem is null) return;
+        var voucherId = ResultGrid.SelectedItem.GetType().GetProperty("VoucherId")?
+            .GetValue(ResultGrid.SelectedItem) as string;
         if (voucherId is null) return;
 
         var voucher = Session.Store.GetVoucher(voucherId);

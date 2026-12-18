@@ -77,7 +77,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <DataGrid x:Name="Grid" Grid.Row="0" MouseDoubleClick="OnOpenVoucher">
+            <DataGrid x:Name="ResultGrid" Grid.Row="0" MouseDoubleClick="OnOpenVoucher">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="95" />
                     <DataGridTextColumn Header="Vch No" Binding="{Binding VoucherNo}" Width="90" />

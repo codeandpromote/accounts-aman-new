@@ -59,7 +59,7 @@ public partial class DayBookPage : UserControl, IRefreshablePage, IPrintablePage
         var lines = Session.Reporting.GetDayBook(
             Session.ActiveCompanyId, from, to, type, partyId, search);
 
-        Grid.ItemsSource = lines.Select(l => new
+        ResultGrid.ItemsSource = lines.Select(l => new
         {
             l.VoucherId,
             DateText = l.Date.ToString("dd-MM-yyyy"),
@@ -95,9 +95,9 @@ public partial class DayBookPage : UserControl, IRefreshablePage, IPrintablePage
 
     private void OnOpenVoucher(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (Grid.SelectedItem is null) return;
-        var voucherId = Grid.SelectedItem.GetType().GetProperty("VoucherId")?
-            .GetValue(Grid.SelectedItem) as string;
+        if (ResultGrid.SelectedItem is null) return;
+        var voucherId = ResultGrid.SelectedItem.GetType().GetProperty("VoucherId")?
+            .GetValue(ResultGrid.SelectedItem) as string;
         if (voucherId is null) return;
 
         var voucher = Session.Store.GetVoucher(voucherId);

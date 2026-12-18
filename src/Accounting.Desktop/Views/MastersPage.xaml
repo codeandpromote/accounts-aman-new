@@ -81,7 +81,7 @@
                                 <TextBlock Text="PARTY CODE" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="PartyCode" Margin="0,0,0,8" />
                                 <TextBlock Text="CLASSIFICATION" Style="{StaticResource FieldLabel}" />
-                                <ComboBox x:Name="PartyClassification" Margin="0,0,0,8" />
+                                <ComboBox x:Name="PartyClassificationBox" Margin="0,0,0,8" />
                                 <TextBlock Text="MOBILE" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="PartyMobile" Margin="0,0,0,8" />
                                 <TextBlock Text="EMAIL" Style="{StaticResource FieldLabel}" />

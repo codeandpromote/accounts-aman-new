@@ -251,7 +251,7 @@ public partial class MainWindow : Window
 
     private void OnExit(object sender, RoutedEventArgs e) => Close();
 
-    private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         var confirm = MessageBox.Show(
             "Close the application? A final backup will be taken before the database is closed.",

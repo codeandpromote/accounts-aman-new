@@ -31,11 +31,11 @@ public partial class MastersPage : UserControl, IRefreshablePage
     {
         if (!AppSession.IsOpen) return;
 
-        if (PartyClassification.Items.Count == 0)
+        if (PartyClassificationBox.Items.Count == 0)
         {
             foreach (var value in Enum.GetValues<PartyClassification>())
-                PartyClassification.Items.Add(value.ToString());
-            PartyClassification.SelectedIndex = 0;
+                PartyClassificationBox.Items.Add(value.ToString());
+            PartyClassificationBox.SelectedIndex = 0;
 
             PartyOpeningType.Items.Add("Debit (they owe us)");
             PartyOpeningType.Items.Add("Credit (we owe them)");
@@ -240,7 +240,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
                     "any transaction can be recorded against it.");
 
             var classification = Enum.Parse<PartyClassification>(
-                PartyClassification.SelectedItem?.ToString() ?? "Debtor");
+                PartyClassificationBox.SelectedItem?.ToString() ?? "Debtor");
 
             var party = _editingPartyId is null
                 ? new Party()
@@ -336,7 +336,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
         PartyEmail.Text = party.Email;
         PartyGstin.Text = party.Gstin;
         PartyAddress.Text = party.Address;
-        PartyClassification.SelectedItem = party.Classification.ToString();
+        PartyClassificationBox.SelectedItem = party.Classification.ToString();
 
         var linked = Session.Store.GetPartyLinks(partyId: party.Id)
             .Select(l => l.CompanyId).ToHashSet(StringComparer.Ordinal);
@@ -350,7 +350,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
         PartyFormTitle.Text = "New Party";
         PartyName.Text = PartyCode.Text = PartyMobile.Text = "";
         PartyEmail.Text = PartyGstin.Text = PartyAddress.Text = PartyOpening.Text = "";
-        PartyClassification.SelectedIndex = 0;
+        PartyClassificationBox.SelectedIndex = 0;
         PartyOpeningType.SelectedIndex = 0;
         foreach (var check in _companyChecks) check.IsChecked = false;
     }
