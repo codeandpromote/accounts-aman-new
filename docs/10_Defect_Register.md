@@ -222,6 +222,31 @@ Written for: the client and the reviewer. Required by section 25.
 
 An audit of the other twelve screens found no second instance of this pattern.
 
+### DEF-018 — Day Book defaulted to posting-level detail
+- **Severity:** Low (not a defect in the figures; a poor default)
+- **Raised by:** "why is the Day Book showing the same value twice, one debit
+  one credit?"
+- **Assessment:** the figures were **correct**. Section 16 specifies the Day Book
+  with Debit and Credit columns, which means one line per posting, and every
+  voucher has at least two. The pairs in the reported screen all balanced, and
+  the totals agreed at 17,10,000 on each side.
+- **But the default was wrong.** Tally's Day Book shows one line per voucher and
+  expands to ledger detail on request. Showing the expanded form first makes the
+  common task - scanning what was entered today - harder than it should be.
+- **Change:** a View selector with **Summary** (one line per voucher, single
+  Amount column) as the default and **Detailed (Dr/Cr)** for the posting-level
+  view. Exports follow whichever is on screen, so a printed day book matches what
+  was being looked at. Day-end archives keep the detailed form, which is what an
+  audit trail needs.
+- **Also fixed:** within a voucher, debits now sort before credits. A sales
+  voucher was listing its credit first, which reads oddly to an accountant.
+- **Caught while building it:** the first version of the summary's Particulars
+  column produced "General Expenses and 1 more" and "h1 and 1 more", where the
+  "1 more" was the cash or bank account already named in the Mode column.
+  Particulars now excludes cash, bank and the party itself, so a payment reads
+  "General Expenses", a cash sale "Sales", and a plain receipt the party name.
+- **Status:** Done, awaiting confirmation on screen.
+
 ### Known fragility, not currently breaking
 Resolved: the six `x:Name="Grid"` DataGrids were renamed to `ResultGrid`, and
 `build/check_xaml.py` now fails the build if any `x:Name` shadows a type.

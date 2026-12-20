@@ -29,6 +29,12 @@ public partial class DayBookPage : UserControl, IRefreshablePage, IPrintablePage
         FromDate.SelectedDate = today.AddDays(-7).ToDateTime(TimeOnly.MinValue);
         ToDate.SelectedDate = today.ToDateTime(TimeOnly.MinValue);
 
+        // Summary first, so it is the default. A day book is normally read one
+        // line per voucher; the posting-level detail is there when it is wanted.
+        ViewMode.Items.Add("Summary");
+        ViewMode.Items.Add("Detailed (Dr/Cr)");
+        ViewMode.SelectedIndex = 0;
+
         TypeFilter.Items.Add("All Types");
         foreach (var type in Enum.GetValues<VoucherType>()) TypeFilter.Items.Add(type.ToString());
         TypeFilter.SelectedIndex = 0;
@@ -56,8 +62,16 @@ public partial class DayBookPage : UserControl, IRefreshablePage, IPrintablePage
         var partyId = PartyFilter.SelectedValue as string;
         var search = SearchBox.Text?.Trim();
 
-        var lines = Session.Reporting.GetDayBook(
-            Session.ActiveCompanyId, from, to, type, partyId, search);
+        var detailed = ViewMode.SelectedIndex == 1;
+
+        // Summary gives one line per voucher with a single Amount column;
+        // detailed gives one line per posting with Debit and Credit.
+        DebitColumn.Header = detailed ? "Debit" : "Amount";
+        CreditColumn.Visibility = detailed ? Visibility.Visible : Visibility.Collapsed;
+
+        var lines = detailed
+            ? Session.Reporting.GetDayBook(Session.ActiveCompanyId, from, to, type, partyId, search)
+            : Session.Reporting.GetDayBookSummary(Session.ActiveCompanyId, from, to, type, partyId, search);
 
         ResultGrid.ItemsSource = lines.Select(l => new
         {
@@ -79,12 +93,15 @@ public partial class DayBookPage : UserControl, IRefreshablePage, IPrintablePage
 
         var debit = lines.Sum(l => l.Debit);
         var credit = lines.Sum(l => l.Credit);
-        TotalsText.Text =
-            $"{lines.Select(l => l.VoucherId).Distinct().Count()} vouchers, {lines.Count} lines     " +
-            $"Debit {Money.Format(debit)}     Credit {Money.Format(credit)}" +
-            (Money.Round(debit) == Money.Round(credit)
-                ? "     Balanced"
-                : $"     OUT OF BALANCE by {Money.Format(Math.Abs(debit - credit))}");
+        var vouchers = lines.Select(l => l.VoucherId).Distinct().Count();
+
+        TotalsText.Text = detailed
+            ? $"{vouchers} vouchers, {lines.Count} postings     " +
+              $"Debit {Money.Format(debit)}     Credit {Money.Format(credit)}" +
+              (Money.Round(debit) == Money.Round(credit)
+                  ? "     Balanced"
+                  : $"     OUT OF BALANCE by {Money.Format(Math.Abs(debit - credit))}")
+            : $"{vouchers} vouchers     Total {Money.Format(debit)}";
     }
 
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) => Refresh();
@@ -114,7 +131,8 @@ public partial class DayBookPage : UserControl, IRefreshablePage, IPrintablePage
             ? parsed : null;
 
         return Session.Reports.DayBook(Session.ActiveCompanyId, from, to, type,
-                                       PartyFilter.SelectedValue as string);
+                                       PartyFilter.SelectedValue as string,
+                                       detailed: ViewMode.SelectedIndex == 1);
     }
 
     private void OnExportExcel(object sender, RoutedEventArgs e) => ExportHelper.Excel(this, BuildReport);

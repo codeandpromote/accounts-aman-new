@@ -114,33 +114,47 @@ public sealed class ReportBuilder
 
     // 3. Day Book ----------------------------------------------------------
     public ReportTable DayBook(string? companyId, DateOnly from, DateOnly to,
-                               VoucherType? type = null, string? partyId = null)
+                               VoucherType? type = null, string? partyId = null,
+                               bool detailed = true)
     {
-        var lines = _reporting.GetDayBook(companyId, from, to, type, partyId);
+        // What is printed matches what the operator was looking at.
+        var lines = detailed
+            ? _reporting.GetDayBook(companyId, from, to, type, partyId)
+            : _reporting.GetDayBookSummary(companyId, from, to, type, partyId);
         var table = new ReportTable
         {
             Title = "Day Book",
             CompanyName = CompanyName(companyId),
-            Subtitle = Period(from, to) + (type is null ? "" : $" | {type} vouchers only"),
+            Subtitle = Period(from, to) + (type is null ? "" : $" | {type} vouchers only")
+                       + (detailed ? " | ledger-wise detail" : " | one line per voucher"),
             Landscape = true
         };
 
         table.Column("Date", 58).Column("Vch No", 58).Column("Type", 52)
              .Column("Company", 95).Column("Particulars", 130).Column("Party", 110)
              .Column("Mode", 60)
-             .Column("Debit", 70, ReportAlign.Right, money: true)
-             .Column("Credit", 70, ReportAlign.Right, money: true)
-             .Column("Narration", 120);
+             .Column(detailed ? "Debit" : "Amount", 70, ReportAlign.Right, money: true);
+        if (detailed) table.Column("Credit", 70, ReportAlign.Right, money: true);
+        table.Column("Narration", 120);
 
         foreach (var line in lines)
-            table.Row(D(line.Date), line.VoucherNo, line.Type.ToString(),
-                      line.CompanyName, line.Particulars, line.PartyName, line.Mode,
-                      line.Debit > 0 ? M(line.Debit) : "-",
-                      line.Credit > 0 ? M(line.Credit) : "-",
-                      line.Narration);
+        {
+            var cells = new List<string>
+            {
+                D(line.Date), line.VoucherNo, line.Type.ToString(),
+                line.CompanyName, line.Particulars, line.PartyName, line.Mode,
+                line.Debit > 0 ? M(line.Debit) : "-"
+            };
+            if (detailed) cells.Add(line.Credit > 0 ? M(line.Credit) : "-");
+            cells.Add(line.Narration);
+            table.Rows.Add(new ReportRow { Cells = cells });
+        }
 
-        table.TotalRow("", "", "", "", "Total", "", "",
-                       M(lines.Sum(l => l.Debit)), M(lines.Sum(l => l.Credit)), "");
+        var totals = new List<string> { "", "", "", "", "Total", "", "",
+                                        M(lines.Sum(l => l.Debit)) };
+        if (detailed) totals.Add(M(lines.Sum(l => l.Credit)));
+        totals.Add("");
+        table.Rows.Add(new ReportRow { Cells = totals, IsTotal = true });
 
         table.AddSummary("Vouchers", lines.Select(l => l.VoucherId).Distinct().Count().ToString());
         return table;

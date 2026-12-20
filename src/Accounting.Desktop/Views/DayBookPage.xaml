@@ -9,6 +9,10 @@
             <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,10">
                 <WrapPanel>
                     <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="VIEW" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="ViewMode" Width="150" SelectionChanged="OnFilterChanged" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="FROM" Style="{StaticResource FieldLabel}" />
                         <DatePicker x:Name="FromDate" Width="135" SelectedDateChanged="OnFilterChanged" />
                     </StackPanel>
@@ -58,12 +62,12 @@
                 <DataGridTextColumn Header="Particulars" Binding="{Binding Particulars}" Width="*" />
                 <DataGridTextColumn Header="Party" Binding="{Binding PartyName}" Width="*" />
                 <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" Width="110" />
-                <DataGridTextColumn Header="Debit" Binding="{Binding DebitText}" Width="115">
+                <DataGridTextColumn x:Name="DebitColumn" Header="Debit" Binding="{Binding DebitText}" Width="115">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="Credit" Binding="{Binding CreditText}" Width="115">
+                <DataGridTextColumn x:Name="CreditColumn" Header="Credit" Binding="{Binding CreditText}" Width="115">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}" />
                     </DataGridTextColumn.ElementStyle>

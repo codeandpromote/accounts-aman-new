@@ -157,7 +157,10 @@ public sealed class ReportingService
         {
             var company = _store.GetCompany(v.CompanyId);
             var party = v.PartyId is null ? null : _store.GetParty(v.PartyId);
-            foreach (var p in v.Postings.OrderBy(p => p.LineOrder))
+            // Debits before credits within a voucher, as every ledger is read.
+            foreach (var p in v.Postings
+                         .OrderByDescending(p => p.Debit > 0m)
+                         .ThenBy(p => p.LineOrder))
             {
                 var ledger = _store.GetLedger(p.LedgerId);
                 lines.Add(new DayBookLine
@@ -176,6 +179,78 @@ public sealed class ReportingService
                     Narration = v.Narration
                 });
             }
+        }
+        return lines;
+    }
+
+    /// <summary>
+    /// One line per voucher instead of one per posting (section 16).
+    ///
+    /// This is how a day book is normally read: the operator wants to see what
+    /// was entered today, not every debit and credit behind it. The detailed
+    /// view remains available and is what the audit trail needs.
+    ///
+    /// Particulars names the ledgers on the far side of the party, which is what
+    /// actually tells you what the voucher was for: "General Expenses", the bank
+    /// the money landed in, or "Sales".
+    /// </summary>
+    public IReadOnlyList<DayBookLine> GetDayBookSummary(
+        string? companyId, DateOnly from, DateOnly to,
+        VoucherType? type = null, string? partyId = null, string? search = null)
+    {
+        var vouchers = _store.GetVouchers(new VoucherQuery
+        {
+            CompanyId = companyId,
+            From = from,
+            To = to,
+            Type = type,
+            PartyId = partyId,
+            SearchText = search
+        });
+
+        var lines = new List<DayBookLine>();
+        foreach (var v in vouchers.OrderBy(v => v.Date).ThenBy(v => v.VoucherNo))
+        {
+            var company = _store.GetCompany(v.CompanyId);
+            var party = v.PartyId is null ? null : _store.GetParty(v.PartyId);
+
+            // What the voucher was actually for. The party has its own column and
+            // the cash or bank account is already in Mode, so naming either here
+            // only repeats what is beside it: an expense payment should read
+            // "General Expenses", a cash sale "Sales", a plain receipt the party.
+            var subject = v.Postings
+                .Select(p => _store.GetLedger(p.LedgerId))
+                .Where(l => l is not null && !l.IsCashOrBank && l.PartyId != v.PartyId)
+                .Select(l => l!.Name)
+                .Distinct()
+                .ToList();
+
+            var particulars = subject.Count switch
+            {
+                0 => party?.Name
+                     ?? v.Postings.Select(p => _store.GetLedger(p.LedgerId))
+                                  .FirstOrDefault(l => l is not null)?.Name ?? "",
+                1 => subject[0],
+                _ => subject[0] + $" and {subject.Count - 1} more"
+            };
+
+            lines.Add(new DayBookLine
+            {
+                Date = v.Date,
+                VoucherId = v.Id,
+                VoucherNo = v.VoucherNo,
+                Type = v.Type,
+                CompanyId = v.CompanyId,
+                CompanyName = company?.Name ?? "",
+                Particulars = particulars,
+                PartyName = party?.Name ?? "",
+                Mode = DescribeMode(v),
+                // The voucher total. Debit and credit are equal by definition,
+                // so the screen shows this under a single Amount column.
+                Debit = Money.Round(v.TotalDebit),
+                Credit = 0m,
+                Narration = v.Narration
+            });
         }
         return lines;
     }
