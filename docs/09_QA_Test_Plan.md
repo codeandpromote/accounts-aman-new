@@ -85,6 +85,18 @@ cd tests/reference && python3 validate_scenarios.py
    in the audit trail, original archive folder unchanged.
 5. **Expect:** the next day's opening cash equals the closed day's closing cash.
 
+### T16b — Navigation (regression for DEF-017)
+Open every screen in the left-hand menu in turn, then go back through them in
+reverse order, with a company selected and again with "All Companies".
+**Expect:** no crash, and each screen shows data for the selected company.
+Pay particular attention to Cash Book then Bank Book, which is where the
+recursion crash occurred.
+
+A crash with **no error dialog and nothing written to `Logs/`** is almost
+certainly a `StackOverflowException` from this class of recursion; .NET cannot
+catch it, so nothing is recorded. Confirm it in Windows Event Viewer
+(Windows Logs -> Application) and report which screen you were opening.
+
 ### T17 — Reports
 For each of the seventeen reports: View, Excel, PDF.
 **Expect:** the PDF opens in a reader, is paginated with repeated headers and

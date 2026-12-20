@@ -195,6 +195,33 @@ Written for: the client and the reviewer. Required by section 25.
   confirming they fire.
 - **Status:** Fixed, awaiting visual confirmation on the next build.
 
+### DEF-017 — Application died instantly when opening Bank Book
+- **Severity:** Critical (process termination, no error, no log)
+- **Found by:** using the application — "open Cash Book, go to Bank Book, it crashed"
+- **Symptom:** the window vanished. No dialog, no entry in `Logs/`, nothing in
+  the audit trail.
+- **Cause:** infinite recursion.
+  `BookPage.Refresh()` called `LoadBankAccounts()`, which set
+  `AccountFilter.ItemsSource`. That raises `SelectionChanged`, wired to
+  `OnFilterChanged`, which calls `Refresh()` — straight back into
+  `LoadBankAccounts()`. Each cycle also ran a database query, so it got slower
+  and then died.
+- **Why there was no error message:** the recursion ends in a
+  `StackOverflowException`, which **cannot be caught** in .NET. `try/catch` does
+  not see it and neither does `App.DispatcherUnhandledException`. The runtime
+  terminates the process immediately. Any crash with no dialog and no log entry
+  should be suspected as this.
+- **Why Cash Book was fine:** `LoadBankAccounts` only runs in Bank mode.
+- **Fix:** a `_refreshing` re-entrancy guard around `Refresh`, and the bank list
+  is now rebuilt only when the company actually changes rather than on every
+  refresh (which also stops it resetting the user's filter selection).
+- **Retest:** a lint now follows `Refresh`'s call graph and fails the build if it
+  writes to a control whose handler leads back to `Refresh`, unless the page
+  carries a guard. Verified by stripping the guard and confirming it fires.
+- **Status:** Fixed, awaiting confirmation in the running application.
+
+An audit of the other twelve screens found no second instance of this pattern.
+
 ### Known fragility, not currently breaking
 Resolved: the six `x:Name="Grid"` DataGrids were renamed to `ResultGrid`, and
 `build/check_xaml.py` now fails the build if any `x:Name` shadows a type.

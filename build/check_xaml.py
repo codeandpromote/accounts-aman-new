@@ -195,6 +195,79 @@ def check_party_ledger_ordering():
     return problems
 
 
+def _method_body(source, name):
+    """Crude but adequate brace matcher for a method body."""
+    match = re.search(r"\b(?:private|public|protected|internal)[^\n;]*\b%s\s*\([^)]*\)\s*\{"
+                      % re.escape(name), source)
+    if not match:
+        return ""
+    depth, start = 0, match.end() - 1
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:index]
+    return ""
+
+
+def check_refresh_recursion():
+    """
+    A control rebuilt inside Refresh raises its own SelectionChanged, which calls
+    Refresh again. That recursion overflows the stack, and a StackOverflowException
+    cannot be caught - the application dies with no error at all.
+
+    Cost us the Bank Book crash (DEF-017). Flags any page where Refresh's call
+    graph writes to a control whose XAML handler leads back to Refresh, unless the
+    page carries a re-entrancy guard.
+    """
+    problems = []
+    # "=" but not "==": SelectedIndex == 1 is a comparison, not a write.
+    writes = re.compile(r"(\w+)\s*\.\s*(ItemsSource|SelectedValue|SelectedIndex|SelectedItem)\s*=(?!=)")
+
+    for xaml in glob.glob(os.path.join(DESKTOP, "Views", "*.xaml")):
+        code_behind = xaml + ".cs"
+        if not os.path.exists(code_behind):
+            continue
+        with open(xaml, encoding="utf-8") as handle:
+            markup = handle.read()
+        with open(code_behind, encoding="utf-8") as handle:
+            source = handle.read()
+
+        # Controls whose handler leads back to Refresh.
+        looping = set()
+        for block in re.findall(r"<[^>]*x:Name=\"\w+\"[^>]*>", markup, re.S):
+            name = re.search(r'x:Name="(\w+)"', block)
+            event = re.search(r'\b(?:SelectionChanged|TextChanged|SelectedDateChanged)="(\w+)"', block)
+            if not (name and event):
+                continue
+            handler = event.group(1)
+            if re.search(r"\b%s\s*\([^)]*\)\s*=>\s*Refresh" % re.escape(handler), source) \
+               or "Refresh()" in _method_body(source, handler):
+                looping.add(name.group(1))
+        if not looping:
+            continue
+
+        # A declared guard field makes the recursion safe.
+        if re.search(r"\bbool\s+_refreshing\b", source):
+            continue
+
+        # Follow Refresh one level into the methods it calls.
+        reachable = _method_body(source, "Refresh") + _method_body(source, "RefreshCore")
+        for callee in set(re.findall(r"\b(Load\w+|Build\w+|Populate\w+)\s*\(", reachable)):
+            reachable += _method_body(source, callee)
+
+        for match in writes.finditer(reachable):
+            if match.group(1) in looping:
+                problems.append(
+                    "%s: Refresh writes %s.%s, whose handler calls Refresh - "
+                    "infinite recursion. Add a re-entrancy guard (bool _refreshing)."
+                    % (os.path.basename(code_behind), match.group(1), match.group(2)))
+                break
+    return problems
+
+
 def main():
     types = solution_types()
     checks = [
@@ -206,6 +279,7 @@ def main():
         ("Colour literals are valid", check_colours()),
         ("No implicit TextBlock Foreground", check_implicit_textblock_foreground()),
         ("Party saved before its sub-ledgers", check_party_ledger_ordering()),
+        ("No Refresh/handler recursion", check_refresh_recursion()),
     ]
 
     failed = 0

@@ -18,6 +18,17 @@ public partial class BookPage : UserControl, IRefreshablePage, IPrintablePage
     private readonly BookMode _mode;
     private bool _loading = true;
 
+    /// <summary>
+    /// Stops Refresh re-entering itself. Rebuilding a filter control raises its
+    /// own SelectionChanged, which calls Refresh again; without this guard that
+    /// recursion overflows the stack, and a StackOverflowException cannot be
+    /// caught - the process simply dies with no error.
+    /// </summary>
+    private bool _refreshing;
+
+    /// <summary>The company the bank list was last built for.</summary>
+    private string? _banksLoadedFor;
+
     public BookPage(BookMode mode)
     {
         _mode = mode;
@@ -51,8 +62,21 @@ public partial class BookPage : UserControl, IRefreshablePage, IPrintablePage
 
     public void Refresh()
     {
-        if (!AppSession.IsOpen || _loading) return;
+        if (!AppSession.IsOpen || _loading || _refreshing) return;
 
+        _refreshing = true;
+        try
+        {
+            RefreshCore();
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+
+    private void RefreshCore()
+    {
         var companyId = Session.ActiveCompanyId;
         if (companyId is null)
         {
@@ -109,6 +133,11 @@ public partial class BookPage : UserControl, IRefreshablePage, IPrintablePage
 
     private void LoadBankAccounts(string companyId)
     {
+        // Rebuilding this resets the user's selection and raises SelectionChanged,
+        // so do it only when the company has actually changed.
+        if (_banksLoadedFor == companyId) return;
+        _banksLoadedFor = companyId;
+
         var current = AccountFilter.SelectedValue as string;
         var items = new List<Ledger> { new() { Id = "", Name = "All Bank Accounts" } };
         items.AddRange(Session.Store.GetLedgers(companyId).Where(l => l.Group == LedgerGroup.Bank));
