@@ -48,10 +48,23 @@
     <sys:Double x:Key="FontSizeLarge">15</sys:Double>
 
     <!-- Base control styles -->
+    <!--
+        This implicit style deliberately does NOT set Foreground.
+
+        A Button or RadioButton with text content renders it through a
+        ContentPresenter, which creates a TextBlock - and that TextBlock picks up
+        this implicit style. In WPF a style setter beats an inherited value, so a
+        Foreground here would override the white set on PrimaryButton and
+        NavButton, turning every button label and every navigation item
+        near-black on a navy background.
+
+        Plain TextBlocks inherit black from the window, which is what the old
+        setter was doing anyway. Anything needing a different colour sets it
+        explicitly or uses Heading1/Heading2/Caption/FieldLabel.
+    -->
     <Style TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBase}" />
-        <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
     </Style>
 

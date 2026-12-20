@@ -149,6 +149,52 @@ def check_colours():
     return problems
 
 
+def check_implicit_textblock_foreground():
+    """
+    An implicit TextBlock style must not set Foreground.
+
+    ContentPresenter renders a control's string content as a TextBlock, which
+    picks up the implicit style. A style setter beats an inherited value, so a
+    Foreground here silently overrides the colour set on every templated button
+    and navigation item. Cost us white-on-navy turning black-on-navy.
+    """
+    problems = []
+    for path in glob.glob(os.path.join(DESKTOP, "**", "*.xaml"), recursive=True):
+        with open(path, encoding="utf-8") as handle:
+            content = handle.read()
+        for match in re.finditer(
+                r'<Style\s+TargetType="(?:\{x:Type\s+)?TextBlock\}?"\s*>(.*?)</Style>',
+                content, re.S):
+            if 'Property="Foreground"' in match.group(1):
+                problems.append(
+                    "%s: the implicit TextBlock style sets Foreground, which will "
+                    "override button and nav text colours" % os.path.basename(path))
+    return problems
+
+
+def check_party_ledger_ordering():
+    """
+    ledger.party_id references party(id), so a sub-ledger must never be written
+    before its party. Screens must go through SavePartyWithLedgers.
+    """
+    problems = []
+    path = os.path.join(DESKTOP, "Views", "MastersPage.xaml.cs")
+    if not os.path.exists(path):
+        return problems
+    with open(path, encoding="utf-8") as handle:
+        content = handle.read()
+
+    save_party = content.find("OnSaveParty")
+    if save_party < 0:
+        return problems
+    body = content[save_party:content.find("private void OnEditParty")]
+    if "SaveLedger(" in body:
+        problems.append(
+            "MastersPage.OnSaveParty calls SaveLedger directly; a party sub-ledger "
+            "written before its party violates the foreign key. Use SavePartyWithLedgers.")
+    return problems
+
+
 def main():
     types = solution_types()
     checks = [
@@ -158,6 +204,8 @@ def main():
         ("No System.IO / Shapes Path ambiguity", check_io_path_ambiguity()),
         ("Event handlers exist", check_handlers()),
         ("Colour literals are valid", check_colours()),
+        ("No implicit TextBlock Foreground", check_implicit_textblock_foreground()),
+        ("Party saved before its sub-ledgers", check_party_ledger_ordering()),
     ]
 
     failed = 0

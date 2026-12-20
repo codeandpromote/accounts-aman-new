@@ -148,6 +148,53 @@ Written for: the client and the reviewer. Required by section 25.
   equivalent handling for duplicate voucher numbers.
 - **Status:** Fixed.
 
+### DEF-015 — Could not add a party: foreign key violation
+- **Severity:** Critical (a core master-data screen was unusable)
+- **Found by:** running the application for the first time on Windows
+- **Symptom:** saving any new party showed "That record is still being used by
+  other entries, so it cannot be changed or removed." The message was wrong and
+  the save always failed.
+- **Cause:** `MastersPage.OnSaveParty` created each sub-ledger with
+  `PartyId = party.Id` and called `SaveLedger` **before** `SaveParty` inserted
+  the party row. `ledger.party_id` references `party(id)` with foreign keys on,
+  so the insert was rejected. `FriendlyErrors` then translated the foreign-key
+  failure with its generic "still in use" wording, which fits a delete but not
+  a create.
+- **Why 22 passing tests missed it:** `TestBook.LinkParty` calls `AddParty`
+  first, so the helper happened to use the correct order. The defect lived
+  entirely in the UI path, which nothing had exercised — exactly the risk
+  recorded as OPEN-004.
+- **Fix:** added `SqliteAccountingStore.SavePartyWithLedgers`, which writes the
+  party, then its sub-ledgers, then its links, in one transaction in dependency
+  order. The screen now collects the ledgers instead of saving them early. The
+  three INSERT statements were extracted into shared private writers so the two
+  paths cannot drift.
+- **Retest:** two regression tests added —
+  `PartyWithSubLedgers_SavesInDependencyOrder` uses the order the screen uses,
+  and `FailedPartySave_LeavesNoOrphanLedgers` proves a rejected save rolls the
+  sub-ledgers back. A lint fails the build if `OnSaveParty` ever calls
+  `SaveLedger` directly again.
+- **Status:** Fixed, awaiting CI and a re-test in the running application.
+
+### DEF-016 — Button and navigation text was near-black on navy
+- **Severity:** High (the navigation was barely legible)
+- **Found by:** the same first run — visible in the screenshot of Masters
+- **Symptom:** left-hand navigation labels almost invisible against the navy
+  rail; text on primary buttons the same.
+- **Cause:** the implicit `<Style TargetType="TextBlock">` set
+  `Foreground="{StaticResource Text}"` (#13202E). A control with string content
+  renders it through a `ContentPresenter`, which creates a `TextBlock` — and
+  that TextBlock picks up the implicit style. In WPF a **style setter beats an
+  inherited value**, so the white `Foreground` set on `PrimaryButton` and
+  `NavButton` never reached the text.
+- **Fix:** removed the `Foreground` setter from the implicit TextBlock style.
+  Plain TextBlocks now inherit black, which is what the setter was producing
+  anyway; templated content correctly inherits its control's colour.
+- **Retest:** a lint now fails the build if an implicit TextBlock style sets
+  Foreground. Both new lints were verified by reintroducing the bugs and
+  confirming they fire.
+- **Status:** Fixed, awaiting visual confirmation on the next build.
+
 ### Known fragility, not currently breaking
 Resolved: the six `x:Name="Grid"` DataGrids were renamed to `ResultGrid`, and
 `build/check_xaml.py` now fails the build if any `x:Name` shadows a type.
@@ -172,9 +219,12 @@ Resolved: the six `x:Name="Grid"` DataGrids were renamed to `ResultGrid`, and
 - **This is now the critical path.** Everything that can be proven without
   hardware has been proven.
 
-### OPEN-004 — UI code paths unexercised
+### OPEN-004 — UI code paths barely exercised
 - **Severity:** Blocks release
-- The engine is validated. The code that reads the screen and calls it is not.
+- The engine is validated. The screens are not. The first five minutes of real
+  use found two defects (DEF-015, DEF-016), one of them critical, in code that
+  22 green tests had declared fine. Treat every screen as untested until
+  somebody has clicked through it.
 
 ### OPEN-005 — No year-end rollover
 - **Severity:** Low; out of specified scope

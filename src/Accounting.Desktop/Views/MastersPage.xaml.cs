@@ -260,7 +260,12 @@ public partial class MastersPage : UserControl, IRefreshablePage
 
             // A sub-ledger per company per side. A party that both buys and sells
             // gets two, so a receivable is never netted against a payable.
+            // The ledgers are collected, not saved here. ledger.party_id
+            // references party(id), so writing a sub-ledger before its party
+            // violates the foreign key. SavePartyWithLedgers writes all three in
+            // the right order, in one transaction.
             var links = new List<PartyCompanyLink>();
+            var newLedgers = new List<Ledger>();
             var existing = Session.Store.GetPartyLinks(partyId: party.Id).ToList();
 
             foreach (var companyId in selectedCompanies)
@@ -294,7 +299,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
                         OpeningBalance = group == LedgerGroup.SundryDebtors ? opening : -opening,
                         PartyId = party.Id
                     };
-                    Session.Store.SaveLedger(ledger, Session.User.UserName);
+                    newLedgers.Add(ledger);
 
                     links.Add(new PartyCompanyLink
                     {
@@ -306,7 +311,7 @@ public partial class MastersPage : UserControl, IRefreshablePage
                 }
             }
 
-            Session.Store.SaveParty(party, links, Session.User.UserName);
+            Session.Store.SavePartyWithLedgers(party, newLedgers, links, Session.User.UserName);
 
             MessageBox.Show($"{party.Name} saved and linked to {selectedCompanies.Count} company(s).",
                 "Party", MessageBoxButton.OK, MessageBoxImage.Information);

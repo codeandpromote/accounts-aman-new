@@ -557,22 +557,90 @@ public sealed class SqliteAccountingStore : IAccountingStore, IDisposable
         }
     }
 
+    private void WriteLedger(SqliteTransaction transaction, Ledger ledger) =>
+        Execute(transaction, """
+            INSERT INTO ledger(id, company_id, name, ledger_group, opening_balance,
+                               party_id, is_system, status)
+            VALUES($id, $c, $n, $g, $o, $p, $sys, $s)
+            ON CONFLICT(id) DO UPDATE SET
+                name=$n, ledger_group=$g, opening_balance=$o, status=$s;
+            """,
+            ("$id", ledger.Id), ("$c", ledger.CompanyId), ("$n", ledger.Name),
+            ("$g", ledger.Group.ToString()), ("$o", Str(ledger.OpeningBalance)),
+            ("$p", ledger.PartyId), ("$sys", ledger.IsSystem ? 1 : 0),
+            ("$s", ledger.Status.ToString()));
+
+    private void WriteParty(SqliteTransaction transaction, Party party) =>
+        Execute(transaction, """
+            INSERT INTO party(id, name, code, address, mobile, email, gstin,
+                              classification, group_name, status, created_utc)
+            VALUES($id, $n, $c, $a, $m, $e, $g, $cl, $gr, $s, $cu)
+            ON CONFLICT(id) DO UPDATE SET
+                name=$n, code=$c, address=$a, mobile=$m, email=$e, gstin=$g,
+                classification=$cl, group_name=$gr, status=$s;
+            """,
+            ("$id", party.Id), ("$n", party.Name), ("$c", party.Code),
+            ("$a", party.Address), ("$m", party.Mobile), ("$e", party.Email),
+            ("$g", party.Gstin), ("$cl", party.Classification.ToString()),
+            ("$gr", party.GroupName), ("$s", party.Status.ToString()),
+            ("$cu", Iso(party.CreatedUtc)));
+
+    private void WritePartyLink(SqliteTransaction transaction, PartyCompanyLink link) =>
+        Execute(transaction, """
+            INSERT INTO party_company_link(id, party_id, company_id, ledger_id, opening_balance, status)
+            VALUES($id, $p, $c, $l, $o, $s)
+            ON CONFLICT(id) DO UPDATE SET opening_balance=$o, status=$s;
+            """,
+            ("$id", link.Id), ("$p", link.PartyId), ("$c", link.CompanyId),
+            ("$l", link.LedgerId), ("$o", Str(link.OpeningBalance)),
+            ("$s", link.Status.ToString()));
+
+    /// <summary>
+    /// Creates or updates a party together with its sub-ledgers and company links,
+    /// all in one transaction and in dependency order.
+    ///
+    /// The order is not cosmetic. `ledger.party_id` references `party(id)`, so a
+    /// sub-ledger written before its party violates the foreign key. An earlier
+    /// version of the Masters screen saved the ledgers first and every attempt to
+    /// add a party failed. Doing it here, once, means no screen can get it wrong
+    /// again - and a party can never be left half-created.
+    /// </summary>
+    public void SavePartyWithLedgers(Party party, IEnumerable<Ledger> ledgers,
+                                     IEnumerable<PartyCompanyLink> links, string userName)
+    {
+        lock (_gate)
+        {
+            using var transaction = Connection.BeginTransaction();
+            try
+            {
+                WriteParty(transaction, party);
+                foreach (var ledger in ledgers) WriteLedger(transaction, ledger);
+                foreach (var link in links) WritePartyLink(transaction, link);
+
+                WriteAudit(transaction, new AuditEntry
+                {
+                    UserName = userName, Action = AuditAction.Create, EntityType = "Party",
+                    EntityId = party.Id,
+                    Summary = $"Saved party {party.Name} with {links.Count()} company link(s)"
+                });
+
+                transaction.Commit();
+                InvalidateCaches();
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+
     public void SaveLedger(Ledger ledger, string userName)
     {
         lock (_gate)
         {
             using var transaction = Connection.BeginTransaction();
-            Execute(transaction, """
-                INSERT INTO ledger(id, company_id, name, ledger_group, opening_balance,
-                                   party_id, is_system, status)
-                VALUES($id, $c, $n, $g, $o, $p, $sys, $s)
-                ON CONFLICT(id) DO UPDATE SET
-                    name=$n, ledger_group=$g, opening_balance=$o, status=$s;
-                """,
-                ("$id", ledger.Id), ("$c", ledger.CompanyId), ("$n", ledger.Name),
-                ("$g", ledger.Group.ToString()), ("$o", Str(ledger.OpeningBalance)),
-                ("$p", ledger.PartyId), ("$sys", ledger.IsSystem ? 1 : 0),
-                ("$s", ledger.Status.ToString()));
+            WriteLedger(transaction, ledger);
 
             WriteAudit(transaction, new AuditEntry
             {
@@ -589,29 +657,8 @@ public sealed class SqliteAccountingStore : IAccountingStore, IDisposable
         lock (_gate)
         {
             using var transaction = Connection.BeginTransaction();
-            Execute(transaction, """
-                INSERT INTO party(id, name, code, address, mobile, email, gstin,
-                                  classification, group_name, status, created_utc)
-                VALUES($id, $n, $c, $a, $m, $e, $g, $cl, $gr, $s, $cu)
-                ON CONFLICT(id) DO UPDATE SET
-                    name=$n, code=$c, address=$a, mobile=$m, email=$e, gstin=$g,
-                    classification=$cl, group_name=$gr, status=$s;
-                """,
-                ("$id", party.Id), ("$n", party.Name), ("$c", party.Code),
-                ("$a", party.Address), ("$m", party.Mobile), ("$e", party.Email),
-                ("$g", party.Gstin), ("$cl", party.Classification.ToString()),
-                ("$gr", party.GroupName), ("$s", party.Status.ToString()),
-                ("$cu", Iso(party.CreatedUtc)));
-
-            foreach (var link in links)
-                Execute(transaction, """
-                    INSERT INTO party_company_link(id, party_id, company_id, ledger_id, opening_balance, status)
-                    VALUES($id, $p, $c, $l, $o, $s)
-                    ON CONFLICT(id) DO UPDATE SET opening_balance=$o, status=$s;
-                    """,
-                    ("$id", link.Id), ("$p", link.PartyId), ("$c", link.CompanyId),
-                    ("$l", link.LedgerId), ("$o", Str(link.OpeningBalance)),
-                    ("$s", link.Status.ToString()));
+            WriteParty(transaction, party);
+            foreach (var link in links) WritePartyLink(transaction, link);
 
             WriteAudit(transaction, new AuditEntry
             {

@@ -484,6 +484,82 @@ public sealed class MandatoryScenarioTests : IDisposable
         Assert.Equal("RCP/003", next);
     }
 
+/// <summary>
+    /// Regression for the first bug found by actually running the application.
+    ///
+    /// The Masters screen built a party's sub-ledgers and saved them before the
+    /// party itself, so ledger.party_id pointed at a row that did not exist yet
+    /// and every attempt to add a party failed on the foreign key.
+    ///
+    /// The existing tests missed it because TestBook.LinkParty creates the party
+    /// first - it happened to use the correct order. This test uses the order the
+    /// screen uses: build everything, then save it in one call.
+    /// </summary>
+    [Fact]
+    public void PartyWithSubLedgers_SavesInDependencyOrder()
+    {
+        var company = _book.AddCompany("Company A");
+
+        var party = new Party { Name = "Brand New Party", Classification = PartyClassification.Both };
+
+        // Both sides, as the Masters screen creates for a party that buys and sells.
+        var receivable = new Ledger
+        {
+            CompanyId = company, Name = party.Name,
+            Group = LedgerGroup.SundryDebtors, OpeningBalance = 100_000m, PartyId = party.Id
+        };
+        var payable = new Ledger
+        {
+            CompanyId = company, Name = party.Name + " (Payable)",
+            Group = LedgerGroup.SundryCreditors, OpeningBalance = -100_000m, PartyId = party.Id
+        };
+
+        var links = new[]
+        {
+            new PartyCompanyLink { PartyId = party.Id, CompanyId = company,
+                                   LedgerId = receivable.Id, OpeningBalance = 100_000m },
+            new PartyCompanyLink { PartyId = party.Id, CompanyId = company,
+                                   LedgerId = payable.Id, OpeningBalance = -100_000m }
+        };
+
+        // Before the fix this threw: FOREIGN KEY constraint failed.
+        _book.Store.SavePartyWithLedgers(party, new[] { receivable, payable }, links, "tester");
+
+        Assert.NotNull(_book.Store.GetParty(party.Id));
+        Assert.Equal(2, _book.Store.GetPartyLinks(company, party.Id).Count);
+
+        // Receivable and payable are kept apart, never netted (section 8).
+        Assert.Equal(100_000m, _book.Store.GetLedgerBalance(receivable.Id));
+        Assert.Equal(-100_000m, _book.Store.GetLedgerBalance(payable.Id));
+    }
+
+    /// <summary>
+    /// A failed party save must leave nothing behind - no orphan sub-ledgers.
+    /// </summary>
+    [Fact]
+    public void FailedPartySave_LeavesNoOrphanLedgers()
+    {
+        var company = _book.AddCompany("Company A");
+        _book.AddDebtor(company, "Existing Party");
+
+        var ledgersBefore = _book.Store.GetLedgers(company, includeInactive: true).Count;
+
+        // A duplicate party name violates ix_party_name, so the whole save must
+        // roll back - including the sub-ledger written earlier in the transaction.
+        var clash = new Party { Name = "Existing Party" };
+        var ledger = new Ledger
+        {
+            CompanyId = company, Name = "Existing Party",
+            Group = LedgerGroup.SundryDebtors, PartyId = clash.Id
+        };
+
+        Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
+            _book.Store.SavePartyWithLedgers(clash, new[] { ledger },
+                Array.Empty<PartyCompanyLink>(), "tester"));
+
+        Assert.Equal(ledgersBefore, _book.Store.GetLedgers(company, includeInactive: true).Count);
+    }
+
     // =====================================================================
     // Helpers
     // =====================================================================
