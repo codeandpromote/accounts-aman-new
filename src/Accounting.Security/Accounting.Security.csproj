@@ -7,6 +7,6 @@
     <ProjectReference Include="..\Accounting.Core\Accounting.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.Management" Version="11.0.1" />
   </ItemGroup>
 </Project>
